@@ -1,0 +1,53 @@
+{
+  "_comment": "Realistic building models for the house kit (tools/build_house_kit.py). One entry per model: its source and licence (every one checked on its own page), and how it may be used. Sides as seen from the street (front = the model's -Y): L = -X, R = +X, B = +Y. 'party': a blank wall that must touch a neighbour; 'facade': windows, must stand free; 'gable': a blank end wall that may do either. regions: buildings.region_style names; box: [lon_min, lat_min, lon_max, lat_max] the style must also fall in (optional). classes: Overture classes accepted ('' for none). roof: 'pitched' or 'flat'.",
+  "models": {
+    "nivelles_house_1": {
+      "file": "nivelles_house_1.glb", "uid": "592cc5891ef34ab98abdeaa8b9b1fba8",
+      "title": "Nivelles House 1 [Belgium]", "author": "Lost Gecko", "author_id": "Lost_Gecko",
+      "license": "CC-BY-4.0", "url": "https://sketchfab.com/3d-models/nivelles-house-1-belgium-592cc5891ef34ab98abdeaa8b9b1fba8",
+      "kind": "house", "sides": {"L": "gable", "R": "gable", "B": "facade"}, "roof": "pitched",
+      "classes": ["", "house", "detached", "residential", "terrace", "semidetached_house"],
+      "regions": ["europe_north"], "box": [2.5, 49.4, 8.6, 53.6]
+    },
+    "nivelles_house_5": {
+      "file": "nivelles_house_5.glb", "uid": "8d8c5341da4f4487a71897a3762c0aa8",
+      "title": "Nivelles House 5 [Belgium]", "author": "Lost Gecko", "author_id": "Lost_Gecko",
+      "license": "CC-BY-4.0", "url": "https://sketchfab.com/3d-models/nivelles-house-5-belgium-8d8c5341da4f4487a71897a3762c0aa8",
+      "kind": "house", "sides": {"L": "gable", "R": "gable", "B": "facade"}, "roof": "pitched",
+      "classes": ["", "house", "detached", "residential", "terrace", "semidetached_house"],
+      "regions": ["europe_north"], "box": [2.5, 49.4, 8.6, 53.6]
+    },
+    "mons_house_1": {
+      "file": "mons_house_1.glb", "uid": "dd73f8fc128f4c749b2a094e2cf7d23a",
+      "title": "Mons House 1 [Belgium]", "author": "Lost Gecko", "author_id": "Lost_Gecko",
+      "license": "CC-BY-4.0", "url": "https://sketchfab.com/3d-models/mons-house-1-belgium-dd73f8fc128f4c749b2a094e2cf7d23a",
+      "kind": "terrace", "sides": {"L": "party", "R": "party", "B": "facade"}, "roof": "pitched",
+      "classes": ["", "house", "residential", "terrace", "apartments"],
+      "regions": ["europe_north"], "box": [2.5, 49.4, 8.6, 53.6]
+    },
+    "nivelles_corner_house_2": {
+      "file": "nivelles_corner_house_2.glb", "uid": "41fff0e0ec9547f1858a38965a70015a",
+      "title": "Nivelles Corner House 2 [Belgium]", "author": "Lost Gecko", "author_id": "Lost_Gecko",
+      "license": "CC-BY-4.0", "url": "https://sketchfab.com/3d-models/nivelles-corner-house-2-belgium-41fff0e0ec9547f1858a38965a70015a",
+      "kind": "corner", "sides": {"L": "party", "R": "facade", "B": "party"}, "roof": "pitched",
+      "classes": ["", "house", "residential", "terrace", "apartments"],
+      "regions": ["europe_north"], "box": [2.5, 49.4, 8.6, 53.6]
+    },
+    "mons_shop_2": {
+      "file": "mons_shop_2.glb", "uid": "7397096856d3452fa15ae074f460ad36",
+      "title": "Mons Shop 2 [Belgium]", "author": "Lost Gecko", "author_id": "Lost_Gecko",
+      "license": "CC-BY-4.0", "url": "https://sketchfab.com/3d-models/mons-shop-2-belgium-7397096856d3452fa15ae074f460ad36",
+      "kind": "shop", "sides": {"L": "party", "R": "facade", "B": "gable"}, "roof": "pitched",
+      "classes": ["", "residential", "apartments", "commercial", "retail"],
+      "regions": ["europe_north"], "box": [2.5, 49.4, 8.6, 53.6]
+    },
+    "modern_midrise_flats": {
+      "file": "modern_midrise_flats.glb", "uid": "ace3194d157447548dbdb87d14122b18",
+      "title": "Modern Mid-rise Flats", "author": "Lost Gecko", "author_id": "Lost_Gecko",
+      "license": "CC-BY-4.0", "url": "https://sketchfab.com/3d-models/modern-mid-rise-flats-ace3194d157447548dbdb87d14122b18",
+      "kind": "flats", "sides": {"L": "facade", "R": "facade", "B": "facade"}, "roof": "flat",
+      "classes": ["", "residential", "apartments"],
+      "regions": ["europe_north"], "box": [2.5, 49.4, 8.6, 53.6]
+    }
+  }
+}

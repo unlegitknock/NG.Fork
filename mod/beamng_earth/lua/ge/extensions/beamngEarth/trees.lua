@@ -762,6 +762,15 @@ for group, a in pairs(require('beamngEarth/europeStopAssets')) do
   M.GROUP_MAX_M[group] = a[3]
   M.ONE_SPELLING[group] = true
 end
+-- The house kit's realistic buildings (server housekit.py, tools/build_house_kit.py): one model a group, drawn while
+-- their road tile is (the cap reaches past its drop distance); never colliding (the building's procedural collision
+-- mesh stays in the road tile), never swaying (rigid, below).
+for group, a in pairs(require('beamngEarth/houseKitAssets')) do
+  M.CATALOG[group] = { { a[1], a[2] } }
+  M.GROUP_MAX_M[group] = a[3]
+  M.ONE_SPELLING[group] = true
+  if a[4] then M.NO_COLLIDE[group] = true end
+end
 -- The prop draw distance (settings propDistance; tq383 stage 1, opt-in): the class of each capped group it scales,
 -- by what the object is (never a place). Only groups GROUP_MAX_M holds here, at module load, with a cap under 1000 m;
 -- every other group (rocks, talus, town signs, the round speed signs, lamp glow, caps of 1000 m or more, anything
@@ -1139,7 +1148,7 @@ local function itemType(shape, solid)
     local compiled = shape:sub(-5) == '.cdae'     -- (the cliff rocks, winter's bare trees: compiled copies)
     d:setField('shapeFile', 0, compiled and shape or (shape .. '.dae'))
     d:setField('collidable', 0, solid and '1' or '0')
-    local rock = shape:find('cliff_talus_', 1, true) ~= nil
+    local rock = shape:find('cliff_talus_', 1, true) ~= nil or shape:find('/house_kit/', 1, true) ~= nil   -- (rigid)
     d:setField('windScale', 0, rock and '0' or '0.4')
     d:setField('branchAmp', 0, rock and '0' or '0.1'); d:setField('detailAmp', 0, rock and '0' or '0.2')
     d:registerObject(name)

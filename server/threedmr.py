@@ -61,13 +61,14 @@ TAG_KEY = "3dmr"
 API_URL = "https://3dmr.eu/api/model/{}"
 SEARCH_URL = "https://3dmr.eu/api/search/{lat:.6f}/{lon:.6f}/{range_m}"
 INFO_URL = "https://3dmr.eu/api/info/{id}"
-FEATURE_VERSION = 29  # what a baked model is made of: in the roads revisit-cache key and the model bridges' cached
+FEATURE_VERSION = 30  # what a baked model is made of: in the roads revisit-cache key and the model bridges' cached
 # decks (bridge_<id>_v<n>.json); bumped whenever a model is baked differently (the sections, the OSM yaw, the bridge
 # deck, the one-sided materials) or a tile with a model bridge is built differently round it (28: model_position's
 # new order - a tagged OSM way's own centroid, then buildings._custom_tile_entries' nearest-footprint level - can
 # move a model that used to sit at its stale api point; 29, GitHub #1071: a bridge by its 3dmr.eu tags or its
 # turned bounding box, its deck traced along its own axis past its piers, laid onto its mapped bridge, the rail and
-# walkway bridges under it left out too)
+# walkway bridges under it left out too; 30: KHR_materials_pbrSpecularGlossiness diffuse textures read - such
+# models baked grey before)
 # The settings page's "3D models from 3dmr.eu" switch (cpupin.apply_player_settings sets BNE_3DMR=off when it is off;
 # a BNE_ variable, so revisit.code_key keeps what was built with and without the models apart): off, search_ids
 # finds no model (the player's own local models stay)
@@ -1181,6 +1182,13 @@ def _resolve_texture(gltf, bin_chunk, mat_idx, cache):
     pbr = material.get("pbrMetallicRoughness", {})
     tex_ref = pbr.get("baseColorTexture")
     base_factor = pbr.get("baseColorFactor")
+    # (the legacy KHR_materials_pbrSpecularGlossiness extension: Sketchfab's exports of older models carry their colour
+    # as its diffuseTexture / diffuseFactor and no baseColorTexture; without this they baked untextured grey)
+    spec_gloss = (material.get("extensions") or {}).get("KHR_materials_pbrSpecularGlossiness") or {}
+    if tex_ref is None and spec_gloss.get("diffuseTexture") is not None:
+        tex_ref = spec_gloss["diffuseTexture"]
+    if base_factor is None and spec_gloss.get("diffuseFactor") is not None:
+        base_factor = spec_gloss["diffuseFactor"]
     factor = None
     if base_factor and not _is_white(base_factor[:3]):
         factor = tuple(_linear_to_srgb(float(c)) for c in base_factor[:3])

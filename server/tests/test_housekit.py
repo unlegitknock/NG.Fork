@@ -1,0 +1,215 @@
+"""housekit: realistic models only on footprints they fit (never stretched, sides agreeing with the neighbours, the
+front to the road), the same choice from any order and on every run, the procedural building kept where none fits
+(and its collision always)."""
+import math
+import sys
+import unittest
+from pathlib import Path
+from unittest import mock
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import buildings as bld  # noqa: E402
+import housekit  # noqa: E402
+
+NEUSS = (51.20, 6.69)           # a tile middle in the kit's region (europe_north, the Lower Rhine box)
+OHIO = (40.0, -83.0)            # one outside it
+
+
+def rect(x, y, w, d):
+    return np.array([(x, y), (x + w, y), (x + w, y + d), (x, y + d)], np.float64)
+
+
+def spec(ring, height=9.0, roof="gabled", cls="", seed=None, **kw):
+    s = bld.Spec(ring=ring, height=height, roof=roof, cls=cls, floors=3, floor_h=3.0,
+                 seed=seed if seed is not None else (round(float(ring[:, 0].mean()), 2), round(float(ring[:, 1].mean()), 2)),
+                 **kw)
+    return s
+
+
+# a street along y = 0 (local frame = anchor frame: x0 = y0 = 0), 3 m half width; the houses' fronts 4 m behind its edge
+STREET = [(np.array([[-50.0, 0.0], [150.0, 0.0]]), 3.0)]
+FRONT_Y = 7.0
+
+
+def row(n, width=8.0, depth=10.2, height=9.0, gap=0.0, x=0.0):
+    """n houses side by side along the street, fronts on y = FRONT_Y, going back +y."""
+    return [(spec(rect(x + k * (width + gap), FRONT_Y, width, depth), height=height), 30.0, 30.2) for k in range(n)]
+
+
+def place(items, latlon=NEUSS, models=None):
+    return housekit.place(items, STREET, 0.0, 0.0, latlon[0], latlon[1], models=models)
+
+
+class Fit(unittest.TestCase):
+    def setUp(self):
+        for s, _a, _b in getattr(self, "_items", ()):
+            s.kit = None
+
+    def test_terrace_middle_takes_a_party_wall_model(self):
+        items = row(5)
+        rows, keep = place(items)
+        groups = {r[0] for r in rows}
+        self.assertTrue(rows, "a row of 8 m Belgian-sized houses should take models")
+        mids = [it[0].kit for it in items[1:4]]
+        self.assertTrue(all(mids), mids)
+        # party-walled models only where both sides touch a neighbour
+        for (s, _a, _b) in (items[0], items[-1]):
+            self.assertNotEqual(s.kit, "hk_mons_house_1")
+        self.assertLessEqual(groups, {m["group"] for m in housekit.MODELS.values()})
+        self.assertEqual(len(rows) + len(keep), len(items))
+
+    def test_never_stretched(self):
+        rows, _ = place(row(6))
+        for r in rows:
+            s, h = r[5], r[6]
+            self.assertGreaterEqual(s, housekit.SCALE[0])
+            self.assertLessEqual(s, housekit.SCALE[1])
+            model = next(m for m in housekit.MODELS.values() if m["group"] == r[0])
+            self.assertAlmostEqual(h / model["height"], s, places=3)     # (trees.lua: scale = height / catalogue's)
+
+    def test_size_mismatch_falls_back(self):
+        rows, keep = place(row(4, width=14.5, depth=30.0))      # nothing in the kit is this wide and deep
+        self.assertEqual(rows, [])
+        self.assertEqual(len(keep), 4)
+        self.assertFalse(any(s.kit for s, _a, _b in keep))
+
+    def test_odd_shape_falls_back(self):
+        L = np.array([(0, FRONT_Y), (10, FRONT_Y), (10, FRONT_Y + 4), (4, FRONT_Y + 4), (4, FRONT_Y + 10),
+                      (0, FRONT_Y + 10)], np.float64)
+        rows, keep = place([(spec(L), 30.0, 30.0)])
+        self.assertEqual(rows, [])
+        self.assertEqual(len(keep), 1)
+
+    def test_detached_house_gets_no_party_wall(self):
+        rows, _keep = place([(spec(rect(20, FRONT_Y, 8.0, 10.2)), 30.0, 30.0)])
+        for r in rows:
+            self.assertNotIn(r[0], ("hk_mons_house_1", "hk_nivelles_corner_house_2", "hk_mons_shop_2"))
+
+    def test_flat_roof_only_flat_models(self):
+        items = [(spec(rect(0, FRONT_Y, 24.0, 16.0), height=21.0, roof="flat", cls="apartments"), 30.0, 30.0)]
+        rows, _ = place(items)
+        self.assertEqual([r[0] for r in rows], ["hk_modern_midrise_flats"])
+        items = [(spec(rect(0, FRONT_Y, 24.0, 16.0), height=17.0, roof="gabled", cls="apartments"), 30.0, 30.0)]
+        rows, _ = place(items)
+        self.assertNotIn("hk_modern_midrise_flats", [r[0] for r in rows])
+
+    def test_front_faces_the_road(self):
+        rows, _ = place(row(5))
+        self.assertTrue(rows)
+        for r in rows:
+            th = math.radians(r[4])
+            front = (math.sin(th), -math.cos(th))      # the model's -Y after trees.lua's yaw
+            self.assertAlmostEqual(front[0], 0.0, places=6)
+            self.assertAlmostEqual(front[1], -1.0, places=6)    # towards the street at y = 0
+            model = next(m for m in housekit.MODELS.values() if m["group"] == r[0])
+            # its front face on the building's front line
+            self.assertAlmostEqual(r[2] - model["depth"] * r[5] / 2, FRONT_Y, places=1)
+
+    def test_rotated_street(self):
+        ang = math.radians(37.0)
+        R = np.array([[math.cos(ang), -math.sin(ang)], [math.sin(ang), math.cos(ang)]])
+        items = [(spec(rect(k * 8.0, FRONT_Y, 8.0, 10.2) @ R.T), 30.0, 30.0) for k in range(5)]
+        street = [(STREET[0][0] @ R.T, 3.0)]
+        rows, _ = housekit.place(items, street, 0.0, 0.0, *NEUSS)
+        self.assertTrue(rows)
+        n = R @ np.array([0.0, -1.0])
+        for r in rows:
+            th = math.radians(r[4])
+            self.assertAlmostEqual(math.sin(th), n[0], places=5)
+            self.assertAlmostEqual(-math.cos(th), n[1], places=5)
+
+    def test_deterministic_and_order_free(self):
+        a = row(7)
+        b = row(7)
+        ra, _ = place(a)
+        rb, _ = place(list(reversed(b)))
+        self.assertEqual(sorted(map(tuple, ra)), sorted(map(tuple, rb)))
+        rc, _ = place(row(7))
+        self.assertEqual(ra, rc)
+
+    def test_neighbours_vary(self):
+        rows, _ = place(row(30, height=9.0))
+        self.assertGreater(len({r[0] for r in rows}), 1, "a long row should not be one model repeated")
+
+    def test_slope_falls_back(self):
+        items = [(s, 30.0, 31.5) for s, _a, _b in row(3)]
+        rows, _ = place(items)
+        self.assertEqual(rows, [])
+
+    def test_outside_region_and_switch(self):
+        rows, _ = place(row(5), latlon=OHIO)
+        self.assertEqual(rows, [])
+        with mock.patch.object(housekit, "ON", False):
+            rows, keep = place(row(5))
+        self.assertEqual(rows, [])
+        self.assertEqual(len(keep), 5)
+
+    def test_no_road_no_model(self):
+        rows, _ = housekit.place(row(5), [], 0.0, 0.0, *NEUSS)
+        self.assertEqual(rows, [])
+
+    def test_excluded_buildings(self):
+        for kw in ({"fr_house": True}, {"min_h": 3.0}, {"deck": True}, {"steeple": True}):
+            items = row(5)
+            for s, _a, _b in items:
+                for k, v in kw.items():
+                    setattr(s, k, v)
+            rows, _ = place(items)
+            self.assertEqual(rows, [], kw)
+
+    def test_class_allow_list(self):
+        items = row(5)
+        for s, _a, _b in items:
+            s.cls = "church"
+        rows, _ = place(items)
+        self.assertEqual(rows, [])
+
+    def test_share(self):
+        with mock.patch.object(housekit, "SHARE", 0.0):
+            rows, _ = place(row(8))
+        self.assertEqual(rows, [])
+
+
+class Tile(unittest.TestCase):
+    def test_marked_buildings_leave_the_drawn_mesh_not_the_collision(self):
+        items = row(5)
+        rows = []
+        with mock.patch("roads.TILE", 256.0):
+            frame = mock.Mock()
+            frame.enu_to_geodetic.return_value = (NEUSS[0], NEUSS[1], 0.0)
+            rows = bld.house_kit_rows(frame, items, STREET, 0.0, 0.0)
+        self.assertTrue(rows)
+        drawn = bld.drawn_items(items)
+        self.assertEqual(len(drawn), len(items) - len(rows))
+        col_all = bld.collision_mesh(items)
+        col_drawn = bld.collision_mesh(drawn) if drawn else None
+        n_all = len(col_all[1]) if col_all is not None else 0
+        n_drawn = len(col_drawn[1]) if col_drawn is not None else 0
+        self.assertGreater(n_all, n_drawn)      # road_tile passes every item to collision_mesh: all still collide
+
+    def test_off_marks_nothing(self):
+        items = row(5)
+        with mock.patch.object(housekit, "ON", False):
+            rows = bld.house_kit_rows(mock.Mock(), items, STREET, 0.0, 0.0)
+        self.assertEqual(rows, [])
+        self.assertEqual(bld.drawn_items(items), items)
+
+
+class Catalog(unittest.TestCase):
+    def test_models_and_assets_agree(self):
+        root = Path(__file__).resolve().parents[2]
+        lua = (root / "mod/beamng_earth/lua/ge/extensions/beamngEarth/houseKitAssets.lua").read_text()
+        kit = root / "mod/beamng_earth/levels/beamng_earth/art/shapes/beamngEarth/house_kit"
+        for name, m in housekit.MODELS.items():
+            self.assertIn(m["group"] + " = ", lua)
+            self.assertTrue((kit / f"bne_hk_{name}.dae").is_file(), name)
+            for side in ("L", "R", "B"):
+                self.assertIn(m["sides"][side], ("party", "facade", "gable"))
+            self.assertGreater(m["width"], 3.0)
+            self.assertLess(max(m["tris"]), 5000)       # (a polygon budget per model)
+
+
+if __name__ == "__main__":
+    unittest.main()

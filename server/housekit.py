@@ -1,0 +1,249 @@
+"""The house kit: realistic building models placed on the footprints they fit (BNE_HOUSE_KIT, default on).
+
+A road tile's buildings (buildings.road_tile) are the map's footprints planned by buildings.plan. Before they are
+drawn, each one is offered to the kit (housekit_catalog.MODELS, made by tools/build_house_kit.py): a model fits a
+building when
+
+  - the building is an ordinary one: an accepted class, standing on the ground in one piece (no parts stacked on it,
+    no courtyard, no parking deck, no regional French model, no tunnel or road through it), with a roof of the model's
+    kind (pitched / flat) and its tile in one of the model's regions;
+  - its footprint is near a rectangle (RECT_FILL of its oriented box) and one of the box's sides faces a road within
+    FRONT_ROAD_M (the street front: the model's -Y turns to it);
+  - at one uniform scale within SCALE (never stretched one way), the model's front matches that side to WIDTH_TOL, its
+    depth the box's other side to DEPTH_TOL and its height the building's planned top (eaves plus roof) to HEIGHT_TOL;
+  - its sides agree with the neighbours: a 'party' wall must touch another footprint, a 'facade' (windows) must not,
+    a 'gable' may do either;
+  - the ground under it is level to SLOPE_M (a model has no plinth for a slope).
+
+Of the models that fit, the one chosen is hashed from the building's own seed (buildings.plan's: its position), among
+those within PICK_BAND of the best fit, so a building keeps its model from any anchor and on every visit, and
+neighbours of the same size get different ones. SHARE (BNE_HOUSE_KIT_SHARE, 0-1) of the buildings that fit take a
+model, hashed too. A building that takes one becomes a Forest row (trees.lua: the model's group, rank 0, drawn as long
+as its road tile is) and is left out of the drawn tile mesh; its collision mesh and collider box stay the procedural
+building's (collision unchanged), as do the far tiles (their lite meshes, shown beyond the road tiles). Everything
+else is drawn as before.
+"""
+import math
+import os
+
+import numpy as np
+
+import dmath
+import dnp
+import housekit_catalog
+
+ON = os.environ.get("BNE_HOUSE_KIT", "on").strip().lower() not in ("off", "0", "false", "no")
+SHARE = min(1.0, max(0.0, float(os.environ.get("BNE_HOUSE_KIT_SHARE", "1.0") or 1.0)))
+FORMAT = 1                      # what a placed model's row holds (in the road tiles' key with the catalog: CACHE_PARTS)
+
+RECT_FILL = 0.88                # footprint area / oriented box area at least
+FRONT_ROAD_M = 30.0             # m: a side's middle this near a road's edge faces it
+SCALE = (0.88, 1.12)            # the uniform scale a model may be drawn at
+WIDTH_TOL = 0.07                # the front's width to within this share of the building's
+DEPTH_TOL = 0.15                # the depth likewise (a deep house's back is not seen from the street)
+DEPTH_MIN_M = 1.2               # ... but always this much slack
+HEIGHT_TOL = 0.22               # the top's height likewise (buildings.plan's top is a prediction where not mapped)
+SLOPE_M = 0.6                   # m: highest minus lowest ground under it at most
+SIDE_PROBE_M = 0.6              # m out from a side where a neighbour's footprint counts as touching it
+PICK_BAND = 0.15                # models within this much of the best fit's error are chosen among by hash (each one
+                                # that passes fits(); a narrower band repeated one model along a uniform row)
+PITCHED = {"gabled", "hipped", "half-hipped", "pyramidal", "mansard", "gambrel", "saltbox"}
+SKIP_CLASSES = None             # (the catalog's classes are the allow list: anything else is never offered)
+
+MODELS = housekit_catalog.MODELS
+CACHE_PARTS = ("housekit", FORMAT, housekit_catalog.FORMAT, ON, SHARE)
+
+
+def _hash01(*vals):
+    import buildings
+    return buildings._hash01(*vals)
+
+
+def region_ok(model, lat, lon):
+    """Whether the model belongs where (lat, lon) is: its region style and its box."""
+    if lat is None or lon is None:
+        return False
+    import buildings
+    if buildings.region_style(lat, lon).name not in model["regions"]:
+        return False
+    box = model.get("box")
+    return box is None or (box[0] <= lon <= box[2] and box[1] <= lat <= box[3])
+
+
+def _inside(ring, p):
+    """Whether point p is inside ring (n, 2) (crossings; comparisons only)."""
+    x, y = float(p[0]), float(p[1])
+    xs, ys = ring[:, 0], ring[:, 1]
+    xn, yn = np.roll(xs, -1), np.roll(ys, -1)
+    cross = (ys > y) != (yn > y)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        xi = xs + (y - ys) * (xn - xs) / (yn - ys)
+    return bool(np.count_nonzero(cross & (x < xi)) % 2)
+
+
+def _touches(rings, i, a, b, out):
+    """Whether another ring than rings[i] covers the probes SIDE_PROBE_M out from side a-b (out: its outward unit
+    normal): at a quarter, half and three quarters along it."""
+    probes = [a + (b - a) * f + out * SIDE_PROBE_M for f in (0.25, 0.5, 0.75)]
+    lo = np.min(probes, 0) - 0.01
+    hi = np.max(probes, 0) + 0.01
+    for j, r in enumerate(rings):
+        if j == i or r is None:
+            continue
+        if (r[:, 0].max() < lo[0] or r[:, 0].min() > hi[0] or r[:, 1].max() < lo[1] or r[:, 1].min() > hi[1]):
+            continue
+        if sum(_inside(r, p) for p in probes) >= 2:
+            return True
+    return False
+
+
+def _segs(lines, x0, y0):
+    """The road lines' segments relative to (x0, y0): (A (n, 2), B (n, 2), half widths (n,))."""
+    A, B, H = [], [], []
+    for ln in lines or ():
+        p = np.asarray(ln[0], np.float64)[:, :2] - [x0, y0]
+        if len(p) >= 2:
+            A.append(p[:-1]), B.append(p[1:]), H.append(np.full(len(p) - 1, float(ln[1])))
+    if not A:
+        return None
+    return np.concatenate(A), np.concatenate(B), np.concatenate(H)
+
+
+def _road_gap(segs, p):
+    """Distance from p to the nearest road's edge (its centreline less its half width)."""
+    A, B, H = segs
+    D = B - A
+    L2 = np.maximum(D[:, 0] * D[:, 0] + D[:, 1] * D[:, 1], 1e-12)
+    t = np.clip(((p[0] - A[:, 0]) * D[:, 0] + (p[1] - A[:, 1]) * D[:, 1]) / L2, 0.0, 1.0)
+    qx, qy = A[:, 0] + t * D[:, 0] - p[0], A[:, 1] + t * D[:, 1] - p[1]
+    d = dnp.hypot(qx, qy) - H
+    return float(d.min())
+
+
+def eligible(spec, gmin, gmax):
+    """Whether a planned building may take a model at all (before its size is asked)."""
+    if spec.fr_house or spec.holes or spec.deck or spec.ship or spec.steeple or spec.portal or spec.across:
+        return False
+    if (spec.min_h or 0.0) > 0.5 or spec.skel:
+        return False
+    if gmax - gmin > SLOPE_M:
+        return False
+    if spec.roof != "flat" and spec.roof not in PITCHED:
+        return False
+    return True
+
+
+def top_of(spec, hw):
+    """The planned building's top above its base: eaves plus its roof's rise."""
+    import buildings
+    if spec.roof == "flat":
+        return float(spec.height)
+    rise = spec.roof_h if spec.roof_h else buildings.roof_rise(spec.roof, hw, buildings.roof_pitch(spec))
+    return float(spec.height) + float(rise)
+
+
+def fits(model, width, depth, top, attached):
+    """The error of the model on a building of front width, depth and top (m) with sides attached {L, R, B: bool},
+    and its scale: (error, scale), or None when it does not fit."""
+    s = width / model["width"]
+    if not (SCALE[0] <= s <= SCALE[1]):
+        return None
+    if abs(model["depth"] * s - depth) > max(DEPTH_TOL * depth, DEPTH_MIN_M):
+        return None
+    if abs(model["height"] * s - top) > HEIGHT_TOL * top:
+        return None
+    for side, kind in model["sides"].items():
+        if kind == "party" and not attached[side]:
+            return None
+        if kind == "facade" and attached[side]:
+            return None
+    err = abs(s - 1.0) + abs(model["depth"] * s - depth) / depth + abs(model["height"] * s - top) / top
+    return err, s
+
+
+def place(items, lines, x0, y0, lat, lon, models=None):
+    """(kit rows, the items left to draw). items: [(Spec, gmin, gmax)] with rings relative to (x0, y0); lines: the road
+    tile's centrelines [(points (k, 2+) anchor frame, half width, ...)]; lat, lon: the tile's middle. Rows are trees.lua
+    rows [group, x, y, z, yaw, scale, height, rank] in the anchor frame. Pure (no state)."""
+    models = MODELS if models is None else models
+    if not ON or not items:
+        return [], items
+    here = {k: m for k, m in models.items() if region_ok(m, lat, lon)}
+    segs = _segs(lines, x0, y0)
+    if not here or segs is None:
+        return [], items
+    rings = [np.asarray(spec.ring, np.float64)[:, :2] for spec, _g0, _g1 in items]
+    cents = [r.mean(0) for r in rings]
+    lo = np.array([r.min(0) for r in rings])
+    hi = np.array([r.max(0) for r in rings])
+    import buildings
+    rows, keep = [], []
+    for i, (spec, gmin, gmax) in enumerate(items):
+        row = None
+        cls = spec.cls or ""
+        if eligible(spec, gmin, gmax) and any(cls in m["classes"] for m in here.values()) \
+                and not _stacked(i, rings, cents, lo, hi):
+            row = _fit_one(spec, i, rings, gmin, gmax, here, segs, x0, y0, cls, buildings)
+        if row is None:
+            keep.append((spec, gmin, gmax))
+        else:
+            spec.kit = row[0]           # (buildings.drawn_items leaves it out of the drawn mesh)
+            rows.append(row)
+    return rows, keep
+
+
+def _stacked(i, rings, cents, lo, hi):
+    """Whether another footprint's middle is inside ring i or its middle inside another's (a building drawn as parts,
+    a part over another)."""
+    near = np.flatnonzero((lo[:, 0] <= hi[i, 0]) & (hi[:, 0] >= lo[i, 0]) & (lo[:, 1] <= hi[i, 1]) & (hi[:, 1] >= lo[i, 1]))
+    return any(j != i and (_inside(rings[i], cents[j]) or _inside(rings[j], cents[i])) for j in near)
+
+
+def _fit_one(spec, i, rings, gmin, gmax, here, segs, x0, y0, cls, buildings):
+    ring = rings[i]
+    c, u, hl, hw = buildings.oriented_box(ring)
+    hl, hw = float(hl), float(hw)
+    if hl <= 0 or hw <= 0 or abs(buildings._area2(ring)) / 2 < RECT_FILL * 4 * hl * hw:
+        return None
+    v = np.array([-u[1], u[0]])
+    # the box's four sides: (middle, outward normal, half length along it, half depth behind it)
+    sides = [(c + v * hw, v, hl, hw), (c - v * hw, -v, hl, hw), (c + u * hl, u, hw, hl), (c - u * hl, -u, hw, hl)]
+    gaps = [_road_gap(segs, m + n * 0.5) for m, n, _h, _d in sides]
+    k = int(np.argmin(gaps))
+    if gaps[k] > FRONT_ROAD_M:
+        return None
+    mid, n, half, depth_half = sides[k]
+    # a viewer in the street looking at the front (along -n) has on the right (-n rotated clockwise) the model's +X: R
+    right = np.array([-n[1], n[0]])
+    width, depth = 2 * half, 2 * depth_half
+    attached = {
+        "R": _touches(rings, i, mid + right * half - n * depth, mid + right * half, right),
+        "L": _touches(rings, i, mid - right * half, mid - right * half - n * depth, -right),
+        "B": _touches(rings, i, mid - n * depth - right * half, mid - n * depth + right * half, -n),
+    }
+    top = top_of(spec, hw)
+    if top <= 0:
+        return None
+    cands = []
+    for name in sorted(here):
+        m = here[name]
+        if cls not in m["classes"]:
+            continue
+        if (m["roof"] == "flat") != (spec.roof == "flat"):
+            continue
+        f = fits(m, width, depth, top, attached)
+        if f is not None:
+            cands.append((f[0], name, f[1]))
+    if not cands:
+        return None
+    if SHARE < 1.0 and _hash01(spec.seed, "housekit-share") >= SHARE:
+        return None
+    best = min(e for e, _n, _s in cands)
+    pool = [(nm, s) for e, nm, s in cands if e <= best + PICK_BAND]
+    name, s = pool[int(_hash01(spec.seed, "housekit") * len(pool)) % len(pool)]
+    m = here[name]
+    centre = mid - n * (m["depth"] * s / 2)          # its front on the building's front, its middle on the front's middle
+    yaw = math.degrees(dmath.atan2(float(n[0]), float(-n[1]))) % 360.0     # local -Y onto n (trees.lua's rotation)
+    z = (gmin + gmax) / 2.0
+    return [m["group"], round(float(centre[0] + x0), 2), round(float(centre[1] + y0), 2), round(float(z), 2),
+            round(yaw, 1), round(s, 4), round(m["height"] * s, 3), 0.0]

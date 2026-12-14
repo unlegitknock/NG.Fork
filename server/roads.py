@@ -18446,6 +18446,8 @@ def write_tile(out_dir, vfs_dir, aid, tx, ty, chunks, walks=None, road_mesh=None
         import buildings
         x0, y0, _, _ = tile_bbox(tx, ty)
         meshes = bld[0] if isinstance(bld[0], list) else [bld[0]]
+        if not meshes:          # (every building drawn by the house kit: the far tile's lite ones hidden all the same)
+            data["bldNone"] = True
         for k, mesh in enumerate(meshes[:BLD_PARTS_MAX]):   # under the engine's 16-bit index limit each
             what = "bld" if k == 0 else f"bld{k + 1}"
             shape = f"bld_{aid}_{tx}_{ty}.cdae" if k == 0 else f"bld_{aid}_{tx}_{ty}_{k + 1}.cdae"

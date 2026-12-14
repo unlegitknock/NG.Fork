@@ -822,6 +822,42 @@ class LinearToSrgbTest(unittest.TestCase):
         self.assertEqual(stage["diffuseColor"][3], 1)
 
 
+class SpecularGlossinessTest(unittest.TestCase):
+    """KHR_materials_pbrSpecularGlossiness (Sketchfab's exports of older models): the colour is its diffuseTexture /
+    diffuseFactor, read like a baseColorTexture / baseColorFactor (before FEATURE_VERSION 30 they baked grey)."""
+
+    def _png(self):
+        import io
+        from PIL import Image
+        buf = io.BytesIO()
+        Image.new("RGB", (4, 4), (200, 100, 50)).save(buf, "PNG")
+        return buf.getvalue()
+
+    def test_diffuse_texture_and_factor(self):
+        png = self._png()
+        gltf = {
+            "materials": [{"extensions": {"KHR_materials_pbrSpecularGlossiness": {
+                "diffuseTexture": {"index": 0}, "diffuseFactor": [0.5, 0.5, 0.5, 1.0]}}}],
+            "textures": [{"source": 0}],
+            "images": [{"bufferView": 0, "mimeType": "image/png"}],
+            "bufferViews": [{"buffer": 0, "byteOffset": 0, "byteLength": len(png)}],
+        }
+        data, ext, factor, has_alpha, _cut = threedmr._resolve_texture(gltf, png, 0, {})
+        self.assertEqual(ext, "png")
+        self.assertTrue(data)
+        self.assertIsNotNone(factor)
+        self.assertFalse(has_alpha)
+
+    def test_metallic_roughness_still_wins(self):
+        png = self._png()
+        gltf = {
+            "materials": [{"pbrMetallicRoughness": {"baseColorFactor": [0.061262, 0.044687, 0.031797, 1]},
+                           "extensions": {"KHR_materials_pbrSpecularGlossiness": {"diffuseFactor": [1, 0, 0, 1]}}}],
+        }
+        _d, _e, factor, _a, _c = threedmr._resolve_texture(gltf, b"", 0, {})
+        self.assertAlmostEqual(factor[0], 0.275, delta=0.001)
+
+
 class MaterialStageAlphaTest(unittest.TestCase):
     """Torque3D/BeamNG does not draw a colorMap's alpha channel unless the material opts into alphaTest -
     observed on 3dmr.eu id 4 (Eiffel Tower): its lattice textures carry a cutting alpha channel and every
@@ -1993,8 +2029,8 @@ class FeatureVersionTest(unittest.TestCase):
     """FEATURE_VERSION in the roads revisit-cache key: a tile built before 3dmr geo-search existed must not
     come back from the cache without it running."""
 
-    def test_version_is_29(self):
-        self.assertEqual(threedmr.FEATURE_VERSION, 29)
+    def test_version_is_30(self):
+        self.assertEqual(threedmr.FEATURE_VERSION, 30)
 
     def test_revisit_key_changes_with_feature_version(self):
         base = (

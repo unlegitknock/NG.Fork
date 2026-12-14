@@ -1,0 +1,113 @@
+{
+  "bne_hk_modern_midrise_flats_0": {
+    "Stages": [
+      {
+        "baseColorMap": "/levels/beamng_earth/art/shapes/beamngEarth/house_kit/bne_hk_modern_midrise_flats_0.dds",
+        "metallicFactor": 0.0,
+        "roughnessFactor": 0.9
+      }
+    ],
+    "alphaRef": 191,
+    "alphaTest": true,
+    "class": "Material",
+    "doubleSided": true,
+    "mapTo": "bne_hk_modern_midrise_flats_0",
+    "name": "bne_hk_modern_midrise_flats_0",
+    "persistentId": "963bc303-9ab5-5655-b656-f06c31d73d4c",
+    "version": 1.5
+  },
+  "bne_hk_mons_house_1_0": {
+    "Stages": [
+      {
+        "baseColorMap": "/levels/beamng_earth/art/shapes/beamngEarth/house_kit/bne_hk_mons_house_1_0.dds",
+        "metallicFactor": 0.0,
+        "roughnessFactor": 0.9
+      }
+    ],
+    "class": "Material",
+    "doubleSided": false,
+    "mapTo": "bne_hk_mons_house_1_0",
+    "name": "bne_hk_mons_house_1_0",
+    "persistentId": "74858281-f101-5b67-ac10-21767a68b70c",
+    "version": 1.5
+  },
+  "bne_hk_mons_shop_2_0": {
+    "Stages": [
+      {
+        "baseColorMap": "/levels/beamng_earth/art/shapes/beamngEarth/house_kit/bne_hk_mons_shop_2_0.dds",
+        "metallicFactor": 0.0,
+        "roughnessFactor": 0.9
+      }
+    ],
+    "alphaRef": 74,
+    "alphaTest": true,
+    "class": "Material",
+    "doubleSided": true,
+    "mapTo": "bne_hk_mons_shop_2_0",
+    "name": "bne_hk_mons_shop_2_0",
+    "persistentId": "f882fb82-4117-5a93-b912-cf4513bcde93",
+    "version": 1.5
+  },
+  "bne_hk_mons_shop_2_1": {
+    "Stages": [
+      {
+        "baseColorMap": "/levels/beamng_earth/art/shapes/beamngEarth/house_kit/bne_hk_mons_shop_2_0.dds",
+        "metallicFactor": 0.0,
+        "roughnessFactor": 0.9
+      }
+    ],
+    "alphaRef": 82,
+    "alphaTest": true,
+    "class": "Material",
+    "doubleSided": true,
+    "mapTo": "bne_hk_mons_shop_2_1",
+    "name": "bne_hk_mons_shop_2_1",
+    "persistentId": "b462b5ea-a696-5346-9138-c7f1e17ef84f",
+    "version": 1.5
+  },
+  "bne_hk_nivelles_corner_house_2_0": {
+    "Stages": [
+      {
+        "baseColorMap": "/levels/beamng_earth/art/shapes/beamngEarth/house_kit/bne_hk_nivelles_corner_house_2_0.dds",
+        "metallicFactor": 0.0,
+        "roughnessFactor": 0.9
+      }
+    ],
+    "class": "Material",
+    "doubleSided": false,
+    "mapTo": "bne_hk_nivelles_corner_house_2_0",
+    "name": "bne_hk_nivelles_corner_house_2_0",
+    "persistentId": "7b5d153a-bd29-5fd0-8333-2be04aa3d322",
+    "version": 1.5
+  },
+  "bne_hk_nivelles_house_1_0": {
+    "Stages": [
+      {
+        "baseColorMap": "/levels/beamng_earth/art/shapes/beamngEarth/house_kit/bne_hk_nivelles_house_1_0.dds",
+        "metallicFactor": 0.0,
+        "roughnessFactor": 0.9
+      }
+    ],
+    "class": "Material",
+    "doubleSided": false,
+    "mapTo": "bne_hk_nivelles_house_1_0",
+    "name": "bne_hk_nivelles_house_1_0",
+    "persistentId": "fefa60ad-212a-523f-93b6-7e5473a808a1",
+    "version": 1.5
+  },
+  "bne_hk_nivelles_house_5_0": {
+    "Stages": [
+      {
+        "baseColorMap": "/levels/beamng_earth/art/shapes/beamngEarth/house_kit/bne_hk_nivelles_house_5_0.dds",
+        "metallicFactor": 0.0,
+        "roughnessFactor": 0.9
+      }
+    ],
+    "class": "Material",
+    "doubleSided": false,
+    "mapTo": "bne_hk_nivelles_house_5_0",
+    "name": "bne_hk_nivelles_house_5_0",
+    "persistentId": "4895797a-0a52-55b7-b707-63bb63d10f25",
+    "version": 1.5
+  }
+}

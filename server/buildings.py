@@ -853,7 +853,8 @@ class Spec:
     """What is built for one footprint (decided by plan())."""
     __slots__ = ("ring", "floors", "floor_h", "height", "roof", "roof_mat", "facade", "band", "shop", "plain", "min_h", "wall", "door", "windows", "front", "steeple", "stoop",
                  "sign", "porch", "cls", "seed", "deck", "pitch", "portal", "gring", "ship", "fr_house", "across", "hi",
-                 "roof_h", "hf", "holes", "skel", "skel_cap", "tank", "street", "slope_dir", "ml", "pp")
+                 "roof_h", "hf", "holes", "skel", "skel_cap", "tank", "street", "slope_dir", "ml", "pp",
+                 "kit")     # kit: the house kit's group drawn in its place (housekit.place), None: drawn here
 
     def __init__(self, **kw):
         for k in self.__slots__:
@@ -7019,6 +7020,26 @@ def centres(items, tx, ty):
     return [(float(s.ring[:, 0].mean() + x0), float(s.ring[:, 1].mean() + y0)) for s, _, _ in items]
 
 
+def house_kit_rows(frame, items, lines, x0, y0):
+    """The house kit's Forest rows for a road tile's items (housekit.place: rings relative to (x0, y0), lines its road
+    centrelines in the anchor frame); each building that takes a model is marked (spec.kit: its group), so
+    drawn_items leaves it out of the drawn mesh and doors() gives it no door. Its collision stays (road_tile). Call it
+    before doors() and road_tile's mesh. [] when the kit is off."""
+    import housekit
+    if not housekit.ON or not items or not lines:
+        return []
+    import roads
+    half = roads.TILE / 2
+    clat, clon, _ = frame.enu_to_geodetic(x0 + half, y0 + half, 0.0)
+    rows, _keep = housekit.place(items, lines, x0, y0, float(clat), float(clon))
+    return rows
+
+
+def drawn_items(items):
+    """items without the buildings the house kit draws instead (spec.kit)."""
+    return [it for it in items if not it[0].kit]
+
+
 def road_tile(
     frame,
     tx,
@@ -7060,11 +7081,12 @@ def road_tile(
     if radii:
         items = _suppress_under_models(items, radii, x0, y0)
     if props is not None and lines:
-        props.extend(doors(items, lines, x0, y0))
-    meshes = build_parts(items, with_lod=True)
+        props.extend(house_kit_rows(frame, items, lines, x0, y0))
+        props.extend(doors(drawn_items(items), lines, x0, y0))
+    meshes = build_parts(drawn_items(items), with_lod=True)
     bld = (
         (meshes, collider_boxes(items, x0, y0), collision_mesh(items))
-        if meshes
+        if meshes or any(it[0].kit for it in items)     # (every building a kit model: no drawn mesh, the collision)
         else None
     )
     return bld, entries
