@@ -208,6 +208,8 @@ class Catalog(unittest.TestCase):
             for side in ("L", "R", "B"):
                 self.assertIn(m["sides"][side], ("party", "facade", "gable"))
             self.assertGreater(m["width"], 3.0)
+            for dim in ("width", "depth", "height"):     # (metres: a model in cm needs its unit in the sources)
+                self.assertLess(m[dim], 60.0, (name, dim))
             self.assertLess(max(m["tris"]), 5000)       # (a polygon budget per model)
 
 

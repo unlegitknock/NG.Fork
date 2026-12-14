@@ -108,12 +108,29 @@ def footprint(P):
     return float(low[:, 0].min()), float(low[:, 1].min()), float(low[:, 0].max()), float(low[:, 1].max())
 
 
-def bake(name, entry, src):
-    glb = (src / entry["file"]).read_bytes()
+def load(name, entry, src):
+    """A model as the kit draws it: (positions, uvs, tris, tri materials, textures) in metres, its street front towards
+    -Y, the middle of its ground outline at the origin, its lowest point at z 0."""
+    glb = (Path(src) / entry["file"]).read_bytes()
     P, UV, T, _N, tex, TM = threedmr.gltf_mesh(glb, name)
-    P = np.asarray(P, np.float64)
+    P = np.asarray(P, np.float64) * float(entry.get("unit", 1.0))      # (a model drawn in cm: unit 0.01)
+    x, y = P[:, 0].copy(), P[:, 1].copy()
+    front = entry.get("front", "-y")    # the side its street front faces in the file, turned to -Y here
+    if front == "+x":
+        P[:, 0], P[:, 1] = y, -x
+    elif front == "-x":
+        P[:, 0], P[:, 1] = -y, x
+    elif front == "+y":
+        P[:, 0], P[:, 1] = -x, -y
+    elif front != "-y":
+        raise ValueError(f"{name}: front {front!r}")
     x0, y0, x1, y1 = footprint(P)
     P = P - [(x0 + x1) / 2, (y0 + y1) / 2, P[:, 2].min()]
+    return P, np.asarray(UV, np.float64), np.asarray(T, np.int64), np.asarray(TM, np.int64), tex
+
+
+def bake(name, entry, src):
+    P, UV, T, TM, tex = load(name, entry, src)
     mats, materials, written = [], {}, {}
     for k, (data, _ext, factor, has_alpha, cutoff, double_sided) in enumerate(tex):
         mname = f"bne_hk_{name}_{k}"
@@ -134,9 +151,6 @@ def bake(name, entry, src):
             mat["alphaTest"] = True
             mat["alphaRef"] = int(round(255 * (cutoff if cutoff is not None else 0.5)))
         materials[mname] = mat
-    TM = np.asarray(TM, np.int64)
-    T = np.asarray(T, np.int64)
-    UV = np.asarray(UV, np.float64)
     lods, tris = [], []
     for size, cell in LODS:
         if cell is None:

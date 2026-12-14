@@ -53,9 +53,9 @@ modelled buildings too), roads, and every building no model fits.
 ## Performance design
 
 - One shape per model, instanced by the Forest: N houses of the same model cost one mesh in memory.
-- Three detail levels per model (the model, then vertex-clustered at 0.75 m and 2.5 m): the farthest is 56–570
+- Three detail levels per model (the model, then vertex-clustered at 0.75 m and 2.5 m): the farthest is 26–570
   triangles. The engine picks them by on-screen size.
-- Textures: one BC7 sRGB DDS per model, 1024 px at most, with mipmaps (the whole kit is about 4 MB on disk).
+- Textures: one BC7 sRGB DDS per model, 1024 px at most, with mipmaps (the whole kit of 22 models is about 15 MB on disk).
 - Models are shown only while their road tile is loaded (within about 640–960 m); beyond that, the far tiles' existing
   lite procedural buildings take over. No model is ever loaded for a building kilometres away.
 - No per-frame work is added: rows are made and removed by trees.lua's existing time-sliced Forest passes.

@@ -1,53 +1,718 @@
 {
-  "_comment": "Realistic building models for the house kit (tools/build_house_kit.py). One entry per model: its source and licence (every one checked on its own page), and how it may be used. Sides as seen from the street (front = the model's -Y): L = -X, R = +X, B = +Y. 'party': a blank wall that must touch a neighbour; 'facade': windows, must stand free; 'gable': a blank end wall that may do either. regions: buildings.region_style names; box: [lon_min, lat_min, lon_max, lat_max] the style must also fall in (optional). classes: Overture classes accepted ('' for none). roof: 'pitched' or 'flat'.",
+  "_comment": "Realistic building models for the house kit (tools/build_house_kit.py). One entry per model: its source and licence (every one checked on its own page), and how it may be used. Sides as seen from the street (front = the model's -Y): L = -X, R = +X, B = +Y. 'party': a blank wall that must touch a neighbour; 'facade': windows, must stand free; 'gable': a blank end wall that may do either. regions: buildings.region_style names; box: [lon_min, lat_min, lon_max, lat_max] the style must also fall in (optional). classes: Overture classes accepted ('' for none). roof: 'pitched' or 'flat'. front: the side the street front faces in the file ('-y' when left out; turned to -Y). unit: metres per file unit (0.01 for a model in cm).",
   "models": {
     "nivelles_house_1": {
-      "file": "nivelles_house_1.glb", "uid": "592cc5891ef34ab98abdeaa8b9b1fba8",
-      "title": "Nivelles House 1 [Belgium]", "author": "Lost Gecko", "author_id": "Lost_Gecko",
-      "license": "CC-BY-4.0", "url": "https://sketchfab.com/3d-models/nivelles-house-1-belgium-592cc5891ef34ab98abdeaa8b9b1fba8",
-      "kind": "house", "sides": {"L": "gable", "R": "gable", "B": "facade"}, "roof": "pitched",
-      "classes": ["", "house", "detached", "residential", "terrace", "semidetached_house"],
-      "regions": ["europe_north"], "box": [2.5, 49.4, 8.6, 53.6]
+      "file": "nivelles_house_1.glb",
+      "uid": "592cc5891ef34ab98abdeaa8b9b1fba8",
+      "title": "Nivelles House 1 [Belgium]",
+      "author": "Lost Gecko",
+      "author_id": "Lost_Gecko",
+      "license": "CC-BY-4.0",
+      "url": "https://sketchfab.com/3d-models/nivelles-house-1-belgium-592cc5891ef34ab98abdeaa8b9b1fba8",
+      "kind": "house",
+      "sides": {
+        "L": "gable",
+        "R": "gable",
+        "B": "facade"
+      },
+      "roof": "pitched",
+      "classes": [
+        "",
+        "house",
+        "detached",
+        "residential",
+        "terrace",
+        "semidetached_house"
+      ],
+      "regions": [
+        "europe_north"
+      ],
+      "box": [
+        2.5,
+        49.4,
+        8.6,
+        53.6
+      ]
     },
     "nivelles_house_5": {
-      "file": "nivelles_house_5.glb", "uid": "8d8c5341da4f4487a71897a3762c0aa8",
-      "title": "Nivelles House 5 [Belgium]", "author": "Lost Gecko", "author_id": "Lost_Gecko",
-      "license": "CC-BY-4.0", "url": "https://sketchfab.com/3d-models/nivelles-house-5-belgium-8d8c5341da4f4487a71897a3762c0aa8",
-      "kind": "house", "sides": {"L": "gable", "R": "gable", "B": "facade"}, "roof": "pitched",
-      "classes": ["", "house", "detached", "residential", "terrace", "semidetached_house"],
-      "regions": ["europe_north"], "box": [2.5, 49.4, 8.6, 53.6]
+      "file": "nivelles_house_5.glb",
+      "uid": "8d8c5341da4f4487a71897a3762c0aa8",
+      "title": "Nivelles House 5 [Belgium]",
+      "author": "Lost Gecko",
+      "author_id": "Lost_Gecko",
+      "license": "CC-BY-4.0",
+      "url": "https://sketchfab.com/3d-models/nivelles-house-5-belgium-8d8c5341da4f4487a71897a3762c0aa8",
+      "kind": "house",
+      "sides": {
+        "L": "gable",
+        "R": "gable",
+        "B": "facade"
+      },
+      "roof": "pitched",
+      "classes": [
+        "",
+        "house",
+        "detached",
+        "residential",
+        "terrace",
+        "semidetached_house"
+      ],
+      "regions": [
+        "europe_north"
+      ],
+      "box": [
+        2.5,
+        49.4,
+        8.6,
+        53.6
+      ]
     },
     "mons_house_1": {
-      "file": "mons_house_1.glb", "uid": "dd73f8fc128f4c749b2a094e2cf7d23a",
-      "title": "Mons House 1 [Belgium]", "author": "Lost Gecko", "author_id": "Lost_Gecko",
-      "license": "CC-BY-4.0", "url": "https://sketchfab.com/3d-models/mons-house-1-belgium-dd73f8fc128f4c749b2a094e2cf7d23a",
-      "kind": "terrace", "sides": {"L": "party", "R": "party", "B": "facade"}, "roof": "pitched",
-      "classes": ["", "house", "residential", "terrace", "apartments"],
-      "regions": ["europe_north"], "box": [2.5, 49.4, 8.6, 53.6]
+      "file": "mons_house_1.glb",
+      "uid": "dd73f8fc128f4c749b2a094e2cf7d23a",
+      "title": "Mons House 1 [Belgium]",
+      "author": "Lost Gecko",
+      "author_id": "Lost_Gecko",
+      "license": "CC-BY-4.0",
+      "url": "https://sketchfab.com/3d-models/mons-house-1-belgium-dd73f8fc128f4c749b2a094e2cf7d23a",
+      "kind": "terrace",
+      "sides": {
+        "L": "party",
+        "R": "party",
+        "B": "facade"
+      },
+      "roof": "pitched",
+      "classes": [
+        "",
+        "house",
+        "residential",
+        "terrace",
+        "apartments"
+      ],
+      "regions": [
+        "europe_north"
+      ],
+      "box": [
+        2.5,
+        49.4,
+        8.6,
+        53.6
+      ]
     },
     "nivelles_corner_house_2": {
-      "file": "nivelles_corner_house_2.glb", "uid": "41fff0e0ec9547f1858a38965a70015a",
-      "title": "Nivelles Corner House 2 [Belgium]", "author": "Lost Gecko", "author_id": "Lost_Gecko",
-      "license": "CC-BY-4.0", "url": "https://sketchfab.com/3d-models/nivelles-corner-house-2-belgium-41fff0e0ec9547f1858a38965a70015a",
-      "kind": "corner", "sides": {"L": "party", "R": "facade", "B": "party"}, "roof": "pitched",
-      "classes": ["", "house", "residential", "terrace", "apartments"],
-      "regions": ["europe_north"], "box": [2.5, 49.4, 8.6, 53.6]
+      "file": "nivelles_corner_house_2.glb",
+      "uid": "41fff0e0ec9547f1858a38965a70015a",
+      "title": "Nivelles Corner House 2 [Belgium]",
+      "author": "Lost Gecko",
+      "author_id": "Lost_Gecko",
+      "license": "CC-BY-4.0",
+      "url": "https://sketchfab.com/3d-models/nivelles-corner-house-2-belgium-41fff0e0ec9547f1858a38965a70015a",
+      "kind": "corner",
+      "sides": {
+        "L": "party",
+        "R": "facade",
+        "B": "party"
+      },
+      "roof": "pitched",
+      "classes": [
+        "",
+        "house",
+        "residential",
+        "terrace",
+        "apartments"
+      ],
+      "regions": [
+        "europe_north"
+      ],
+      "box": [
+        2.5,
+        49.4,
+        8.6,
+        53.6
+      ]
     },
     "mons_shop_2": {
-      "file": "mons_shop_2.glb", "uid": "7397096856d3452fa15ae074f460ad36",
-      "title": "Mons Shop 2 [Belgium]", "author": "Lost Gecko", "author_id": "Lost_Gecko",
-      "license": "CC-BY-4.0", "url": "https://sketchfab.com/3d-models/mons-shop-2-belgium-7397096856d3452fa15ae074f460ad36",
-      "kind": "shop", "sides": {"L": "party", "R": "facade", "B": "gable"}, "roof": "pitched",
-      "classes": ["", "residential", "apartments", "commercial", "retail"],
-      "regions": ["europe_north"], "box": [2.5, 49.4, 8.6, 53.6]
+      "file": "mons_shop_2.glb",
+      "uid": "7397096856d3452fa15ae074f460ad36",
+      "title": "Mons Shop 2 [Belgium]",
+      "author": "Lost Gecko",
+      "author_id": "Lost_Gecko",
+      "license": "CC-BY-4.0",
+      "url": "https://sketchfab.com/3d-models/mons-shop-2-belgium-7397096856d3452fa15ae074f460ad36",
+      "kind": "shop",
+      "sides": {
+        "L": "party",
+        "R": "facade",
+        "B": "gable"
+      },
+      "roof": "pitched",
+      "classes": [
+        "",
+        "residential",
+        "apartments",
+        "commercial",
+        "retail"
+      ],
+      "regions": [
+        "europe_north"
+      ],
+      "box": [
+        2.5,
+        49.4,
+        8.6,
+        53.6
+      ]
     },
     "modern_midrise_flats": {
-      "file": "modern_midrise_flats.glb", "uid": "ace3194d157447548dbdb87d14122b18",
-      "title": "Modern Mid-rise Flats", "author": "Lost Gecko", "author_id": "Lost_Gecko",
-      "license": "CC-BY-4.0", "url": "https://sketchfab.com/3d-models/modern-mid-rise-flats-ace3194d157447548dbdb87d14122b18",
-      "kind": "flats", "sides": {"L": "facade", "R": "facade", "B": "facade"}, "roof": "flat",
-      "classes": ["", "residential", "apartments"],
-      "regions": ["europe_north"], "box": [2.5, 49.4, 8.6, 53.6]
+      "file": "modern_midrise_flats.glb",
+      "uid": "ace3194d157447548dbdb87d14122b18",
+      "title": "Modern Mid-rise Flats",
+      "author": "Lost Gecko",
+      "author_id": "Lost_Gecko",
+      "license": "CC-BY-4.0",
+      "url": "https://sketchfab.com/3d-models/modern-mid-rise-flats-ace3194d157447548dbdb87d14122b18",
+      "kind": "flats",
+      "sides": {
+        "L": "facade",
+        "R": "facade",
+        "B": "facade"
+      },
+      "roof": "flat",
+      "classes": [
+        "",
+        "residential",
+        "apartments"
+      ],
+      "regions": [
+        "europe_north"
+      ],
+      "box": [
+        2.5,
+        49.4,
+        8.6,
+        53.6
+      ]
+    },
+    "brussels_house_1": {
+      "file": "brussels_house_1.glb",
+      "uid": "b79775c5152e4d0d803d048acab1daac",
+      "title": "Brussels House 1 [Belgium]",
+      "author": "Lost Gecko",
+      "author_id": "Lost_Gecko",
+      "license": "CC-BY-4.0",
+      "url": "https://sketchfab.com/3d-models/brussels-house-1-belgium-b79775c5152e4d0d803d048acab1daac",
+      "kind": "terrace",
+      "sides": {
+        "L": "party",
+        "R": "party",
+        "B": "facade"
+      },
+      "roof": "pitched",
+      "classes": [
+        "",
+        "house",
+        "residential",
+        "terrace",
+        "apartments"
+      ],
+      "regions": [
+        "europe_north"
+      ],
+      "box": [
+        2.5,
+        49.4,
+        8.6,
+        53.6
+      ]
+    },
+    "contemporary_apartments_2b": {
+      "file": "contemporary_apartments_2b.glb",
+      "uid": "0d928b4f665e4803adec4e80cec70ac1",
+      "title": "Contemporary Apartments 2 B",
+      "author": "Lost Gecko",
+      "author_id": "Lost_Gecko",
+      "license": "CC-BY-4.0",
+      "url": "https://sketchfab.com/3d-models/contemporary-apartments-2-b-0d928b4f665e4803adec4e80cec70ac1",
+      "kind": "flats",
+      "sides": {
+        "L": "facade",
+        "R": "facade",
+        "B": "facade"
+      },
+      "roof": "flat",
+      "classes": [
+        "",
+        "residential",
+        "apartments"
+      ],
+      "regions": [
+        "europe_north"
+      ],
+      "box": [
+        2.5,
+        49.4,
+        8.6,
+        53.6
+      ]
+    },
+    "feluy_village_house_1": {
+      "file": "feluy_village_house_1.glb",
+      "uid": "9304c869ff07425399a054d548bdf4fb",
+      "title": "Feluy Village House 1 [Belgium]",
+      "author": "Lost Gecko",
+      "author_id": "Lost_Gecko",
+      "license": "CC-BY-4.0",
+      "url": "https://sketchfab.com/3d-models/feluy-village-house-1-belgium-9304c869ff07425399a054d548bdf4fb",
+      "kind": "house",
+      "sides": {
+        "L": "gable",
+        "R": "gable",
+        "B": "facade"
+      },
+      "roof": "pitched",
+      "classes": [
+        "",
+        "house",
+        "detached",
+        "residential",
+        "terrace",
+        "semidetached_house"
+      ],
+      "regions": [
+        "europe_north"
+      ],
+      "box": [
+        2.5,
+        49.4,
+        8.6,
+        53.6
+      ]
+    },
+    "mons_corner_shop_1": {
+      "file": "mons_corner_shop_1.glb",
+      "uid": "2d36cfdf3c924a63a498af0ca4208fe1",
+      "title": "Mons Corner Shop 1 [Belgium]",
+      "author": "Lost Gecko",
+      "author_id": "Lost_Gecko",
+      "license": "CC-BY-4.0",
+      "url": "https://sketchfab.com/3d-models/mons-corner-shop-1-belgium-2d36cfdf3c924a63a498af0ca4208fe1",
+      "kind": "corner",
+      "sides": {
+        "L": "facade",
+        "R": "facade",
+        "B": "party"
+      },
+      "roof": "pitched",
+      "classes": [
+        "",
+        "residential",
+        "apartments",
+        "commercial",
+        "retail"
+      ],
+      "regions": [
+        "europe_north"
+      ],
+      "box": [
+        2.5,
+        49.4,
+        8.6,
+        53.6
+      ]
+    },
+    "mons_house_2": {
+      "file": "mons_house_2.glb",
+      "uid": "b78146b6d8c54ef39ee4f70c27d92b4f",
+      "title": "Mons House 2 [Belgium]",
+      "author": "Lost Gecko",
+      "author_id": "Lost_Gecko",
+      "license": "CC-BY-4.0",
+      "url": "https://sketchfab.com/3d-models/mons-house-2-belgium-b78146b6d8c54ef39ee4f70c27d92b4f",
+      "kind": "terrace",
+      "sides": {
+        "L": "party",
+        "R": "party",
+        "B": "facade"
+      },
+      "roof": "pitched",
+      "classes": [
+        "",
+        "house",
+        "residential",
+        "terrace",
+        "apartments"
+      ],
+      "regions": [
+        "europe_north"
+      ],
+      "box": [
+        2.5,
+        49.4,
+        8.6,
+        53.6
+      ],
+      "front": "+x"
+    },
+    "nivelles_house_10": {
+      "file": "nivelles_house_10.glb",
+      "uid": "bfc66126b51a448faa3db605d9b6b4a9",
+      "title": "Nivelles House 10 [Belgium]",
+      "author": "Lost Gecko",
+      "author_id": "Lost_Gecko",
+      "license": "CC-BY-4.0",
+      "url": "https://sketchfab.com/3d-models/nivelles-house-10-belgium-bfc66126b51a448faa3db605d9b6b4a9",
+      "kind": "terrace",
+      "sides": {
+        "L": "party",
+        "R": "party",
+        "B": "facade"
+      },
+      "roof": "pitched",
+      "classes": [
+        "",
+        "house",
+        "residential",
+        "terrace",
+        "apartments"
+      ],
+      "regions": [
+        "europe_north"
+      ],
+      "box": [
+        2.5,
+        49.4,
+        8.6,
+        53.6
+      ]
+    },
+    "nivelles_house_2": {
+      "file": "nivelles_house_2.glb",
+      "uid": "65523e6f1e3c46d9930aa727a457cf0f",
+      "title": "Nivelles House 2 [Belgium]",
+      "author": "Lost Gecko",
+      "author_id": "Lost_Gecko",
+      "license": "CC-BY-4.0",
+      "url": "https://sketchfab.com/3d-models/nivelles-house-2-belgium-65523e6f1e3c46d9930aa727a457cf0f",
+      "kind": "house",
+      "sides": {
+        "L": "facade",
+        "R": "facade",
+        "B": "facade"
+      },
+      "roof": "pitched",
+      "classes": [
+        "",
+        "house",
+        "detached",
+        "residential",
+        "terrace",
+        "semidetached_house"
+      ],
+      "regions": [
+        "europe_north"
+      ],
+      "box": [
+        2.5,
+        49.4,
+        8.6,
+        53.6
+      ]
+    },
+    "nivelles_house_3": {
+      "file": "nivelles_house_3.glb",
+      "uid": "d6daec922cc246bb84e023a15ac6d6e4",
+      "title": "Nivelles House 3 [Belgium]",
+      "author": "Lost Gecko",
+      "author_id": "Lost_Gecko",
+      "license": "CC-BY-4.0",
+      "url": "https://sketchfab.com/3d-models/nivelles-house-3-belgium-d6daec922cc246bb84e023a15ac6d6e4",
+      "kind": "terrace",
+      "sides": {
+        "L": "party",
+        "R": "party",
+        "B": "facade"
+      },
+      "roof": "pitched",
+      "classes": [
+        "",
+        "house",
+        "residential",
+        "terrace",
+        "apartments"
+      ],
+      "regions": [
+        "europe_north"
+      ],
+      "box": [
+        2.5,
+        49.4,
+        8.6,
+        53.6
+      ]
+    },
+    "nivelles_house_4": {
+      "file": "nivelles_house_4.glb",
+      "uid": "6b4c99fce4c94fc99ba6cfb3b4502e1b",
+      "title": "Nivelles House 4 [Belgium]",
+      "author": "Lost Gecko",
+      "author_id": "Lost_Gecko",
+      "license": "CC-BY-4.0",
+      "url": "https://sketchfab.com/3d-models/nivelles-house-4-belgium-6b4c99fce4c94fc99ba6cfb3b4502e1b",
+      "kind": "house",
+      "sides": {
+        "L": "gable",
+        "R": "gable",
+        "B": "facade"
+      },
+      "roof": "pitched",
+      "classes": [
+        "",
+        "house",
+        "detached",
+        "residential",
+        "terrace",
+        "semidetached_house"
+      ],
+      "regions": [
+        "europe_north"
+      ],
+      "box": [
+        2.5,
+        49.4,
+        8.6,
+        53.6
+      ]
+    },
+    "nivelles_house_7": {
+      "file": "nivelles_house_7.glb",
+      "uid": "359a6fbba4264b46a584f4bcfbf059b1",
+      "title": "Nivelles House 7 [Belgium]",
+      "author": "Lost Gecko",
+      "author_id": "Lost_Gecko",
+      "license": "CC-BY-4.0",
+      "url": "https://sketchfab.com/3d-models/nivelles-house-7-belgium-359a6fbba4264b46a584f4bcfbf059b1",
+      "kind": "house",
+      "sides": {
+        "L": "gable",
+        "R": "gable",
+        "B": "facade"
+      },
+      "roof": "pitched",
+      "classes": [
+        "",
+        "house",
+        "detached",
+        "residential",
+        "terrace",
+        "semidetached_house"
+      ],
+      "regions": [
+        "europe_north"
+      ],
+      "box": [
+        2.5,
+        49.4,
+        8.6,
+        53.6
+      ]
+    },
+    "nivelles_house_8": {
+      "file": "nivelles_house_8.glb",
+      "uid": "c833292dba6e4d41a750d03471ac52c3",
+      "title": "Nivelles House 8 [Belgium]",
+      "author": "Lost Gecko",
+      "author_id": "Lost_Gecko",
+      "license": "CC-BY-4.0",
+      "url": "https://sketchfab.com/3d-models/nivelles-house-8-belgium-c833292dba6e4d41a750d03471ac52c3",
+      "kind": "house",
+      "sides": {
+        "L": "gable",
+        "R": "gable",
+        "B": "facade"
+      },
+      "roof": "pitched",
+      "classes": [
+        "",
+        "house",
+        "detached",
+        "residential",
+        "terrace",
+        "semidetached_house"
+      ],
+      "regions": [
+        "europe_north"
+      ],
+      "box": [
+        2.5,
+        49.4,
+        8.6,
+        53.6
+      ]
+    },
+    "nivelles_house_9": {
+      "file": "nivelles_house_9.glb",
+      "uid": "9a6bbcb6da704592b368e29b87cac11d",
+      "title": "Nivelles House 9 [Belgium]",
+      "author": "Lost Gecko",
+      "author_id": "Lost_Gecko",
+      "license": "CC-BY-4.0",
+      "url": "https://sketchfab.com/3d-models/nivelles-house-9-belgium-9a6bbcb6da704592b368e29b87cac11d",
+      "kind": "house",
+      "sides": {
+        "L": "gable",
+        "R": "gable",
+        "B": "facade"
+      },
+      "roof": "pitched",
+      "classes": [
+        "",
+        "house",
+        "detached",
+        "residential",
+        "terrace",
+        "semidetached_house"
+      ],
+      "regions": [
+        "europe_north"
+      ],
+      "box": [
+        2.5,
+        49.4,
+        8.6,
+        53.6
+      ]
+    },
+    "nivelles_house_filler_1": {
+      "file": "nivelles_house_filler_1.glb",
+      "uid": "4796150c8b3248d7abc8b0a8a0d3eeca",
+      "title": "Nivelles House Filler 1 [Belgium]",
+      "author": "Lost Gecko",
+      "author_id": "Lost_Gecko",
+      "license": "CC-BY-4.0",
+      "url": "https://sketchfab.com/3d-models/nivelles-house-filler-1-belgium-4796150c8b3248d7abc8b0a8a0d3eeca",
+      "kind": "terrace",
+      "sides": {
+        "L": "party",
+        "R": "party",
+        "B": "facade"
+      },
+      "roof": "pitched",
+      "classes": [
+        "",
+        "house",
+        "residential",
+        "terrace",
+        "apartments"
+      ],
+      "regions": [
+        "europe_north"
+      ],
+      "box": [
+        2.5,
+        49.4,
+        8.6,
+        53.6
+      ]
+    },
+    "nivelles_shop_1": {
+      "file": "nivelles_shop_1.glb",
+      "uid": "209c0097e5ab46fd8be7ca5d904479e9",
+      "title": "Nivelles Shop 1 [Belgium]",
+      "author": "Lost Gecko",
+      "author_id": "Lost_Gecko",
+      "license": "CC-BY-4.0",
+      "url": "https://sketchfab.com/3d-models/nivelles-shop-1-belgium-209c0097e5ab46fd8be7ca5d904479e9",
+      "kind": "shop",
+      "sides": {
+        "L": "party",
+        "R": "party",
+        "B": "facade"
+      },
+      "roof": "pitched",
+      "classes": [
+        "",
+        "residential",
+        "apartments",
+        "commercial",
+        "retail"
+      ],
+      "regions": [
+        "europe_north"
+      ],
+      "box": [
+        2.5,
+        49.4,
+        8.6,
+        53.6
+      ]
+    },
+    "romedenne_house_1": {
+      "file": "romedenne_house_1.glb",
+      "uid": "f4d633ef44ce42f7b3703d4b464f85a5",
+      "title": "Romedenne House 1 [Belgium]",
+      "author": "Lost Gecko",
+      "author_id": "Lost_Gecko",
+      "license": "CC-BY-4.0",
+      "url": "https://sketchfab.com/3d-models/romedenne-house-1-belgium-f4d633ef44ce42f7b3703d4b464f85a5",
+      "kind": "house",
+      "sides": {
+        "L": "gable",
+        "R": "gable",
+        "B": "facade"
+      },
+      "roof": "pitched",
+      "classes": [
+        "",
+        "house",
+        "detached",
+        "residential",
+        "terrace",
+        "semidetached_house"
+      ],
+      "regions": [
+        "europe_north"
+      ],
+      "box": [
+        2.5,
+        49.4,
+        8.6,
+        53.6
+      ],
+      "unit": 0.01
+    },
+    "romeree_house_1": {
+      "file": "romeree_house_1.glb",
+      "uid": "8f1046c40c9d41b38e18094079a46f72",
+      "title": "Romerée House 1 [Belgium]",
+      "author": "Lost Gecko",
+      "author_id": "Lost_Gecko",
+      "license": "CC-BY-4.0",
+      "url": "https://sketchfab.com/3d-models/romeree-house-1-belgium-8f1046c40c9d41b38e18094079a46f72",
+      "kind": "house",
+      "sides": {
+        "L": "gable",
+        "R": "gable",
+        "B": "facade"
+      },
+      "roof": "pitched",
+      "classes": [
+        "",
+        "house",
+        "detached",
+        "residential",
+        "terrace",
+        "semidetached_house"
+      ],
+      "regions": [
+        "europe_north"
+      ],
+      "box": [
+        2.5,
+        49.4,
+        8.6,
+        53.6
+      ],
+      "unit": 0.01
     }
   }
 }
