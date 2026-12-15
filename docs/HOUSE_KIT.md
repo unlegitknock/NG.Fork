@@ -104,3 +104,11 @@ The server adds the entries to the catalog (a group or name the repository alrea
 tiles with the file's hash, so a changed kit rebuilds them. `install.py` (and so `start.py` / `run_server.bat`) links
 `mod/` into the game as `mods/unpacked/bne_house_kit_local` (a junction on Windows): its files stay where you keep
 them and are never copied. Remove the folder and the next start removes the link.
+
+A local kit may also pin a model to one spot: `"placed": [{"model": name, "lat": ..., "lon": ..., "yaw": degrees,
+"title": "..."}]` in `housekit_local.json` (yaw as trees.lua's rows: the model's front, -Y, turned onto
+(sin yaw, -cos yaw); 0 faces south). The road tile that holds the spot draws it every time, on the lowest ground
+under its footprint box; buildings and props under it (within 1 m of the box) are left out, and the matcher never
+gives that building another model. A pinned model is usually solid (its own collision mesh; its Forest group without
+the no-collision flag), since no procedural building is there to collide with. Give it no classes so the matcher
+never offers it elsewhere.

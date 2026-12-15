@@ -73,12 +73,20 @@ def local_dir():
 def load_local(folder=None):
     """(models, hash of housekit_local.json) of the local kit, or ({}, None) when there is none or it cannot be read
     (said once on stderr). Entries missing a catalog field, of a group the repository's catalog has, or of a size that
-    is not positive are left out."""
+    is not positive are left out. Its placements (local_placed) are read with it."""
+    models, h, _placed = _read_local(folder)
+    return models, h
+
+
+def _read_local(folder=None):
+    """(models, hash, placements) of the local kit: load_local, and its "placed" list - [{"model": name, "lat", "lon",
+    "yaw": degrees (trees.lua's: the model's -Y turned onto the street, 0 = facing south), optional "title"}] of
+    models drawn at exactly that spot every time (placed_rows), each of one of its models."""
     path = Path(folder or local_dir()) / "housekit_local.json"
     try:
         data = path.read_bytes()
     except OSError:
-        return {}, None
+        return {}, None, []
     try:
         doc = json.loads(data.decode("utf-8"))
         if doc.get("format") != LOCAL_FORMAT:
@@ -89,14 +97,19 @@ def load_local(folder=None):
             if all(k in m for k in LOCAL_KEYS) and m["group"] not in taken and name not in housekit_catalog.MODELS \
                     and min(float(m["width"]), float(m["depth"]), float(m["height"])) > 0:
                 models[name] = m
+        placed = []
+        for p in doc.get("placed", []) or []:
+            if p.get("model") in models and all(isinstance(p.get(k), (int, float)) for k in ("lat", "lon", "yaw")):
+                placed.append({"model": p["model"], "lat": float(p["lat"]), "lon": float(p["lon"]),
+                               "yaw": float(p["yaw"]) % 360.0, "title": str(p.get("title", ""))})
     except (ValueError, TypeError, AttributeError, KeyError) as e:
         import sys
         print(f"house kit: the local kit {path} is not read ({e})", file=sys.stderr)
-        return {}, None
-    return models, hashlib.sha256(data).hexdigest()[:16]
+        return {}, None, []
+    return models, hashlib.sha256(data).hexdigest()[:16], placed
 
 
-LOCAL, LOCAL_HASH = load_local() if ON else ({}, None)
+LOCAL, LOCAL_HASH, LOCAL_PLACED = _read_local() if ON else ({}, None, [])
 MODELS = {**housekit_catalog.MODELS, **LOCAL}
 CACHE_PARTS = ("housekit", FORMAT, housekit_catalog.FORMAT, ON, SHARE, LOCAL_HASH)
 
@@ -226,6 +239,8 @@ def place(items, lines, x0, y0, lat, lon, models=None):
     import buildings
     rows, keep = [], []
     for i, (spec, gmin, gmax) in enumerate(items):
+        if spec.kit:                    # (under a placed model: placed_rows)
+            continue
         row = None
         cls = spec.cls or ""
         if eligible(spec, gmin, gmax) and any(cls in m["classes"] for m in here.values()) \
@@ -294,3 +309,47 @@ def _fit_one(spec, i, rings, gmin, gmax, here, segs, x0, y0, cls, buildings):
     z = (gmin + gmax) / 2.0
     return [m["group"], round(float(centre[0] + x0), 2), round(float(centre[1] + y0), 2), round(float(z), 2),
             round(yaw, 1), round(s, 4), round(m["height"] * s, 3), 0.0]
+
+
+PLACED_CLEAR_M = 1.0            # m round a placed model's box in which no other prop or building is drawn
+
+
+def _placed_box(m, x, y, yaw, pad=0.0):
+    """The corners (4, 2) of a placed model's footprint box (width x depth about its origin), turned by yaw."""
+    a = math.radians(yaw)
+    ca, sa = dmath.cos(a), dmath.sin(a)
+    hw, hd = m["width"] / 2 + pad, m["depth"] / 2 + pad
+    local = np.array([[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]])
+    # (trees.lua's yaw: the model's -Y onto (sin yaw, -cos yaw), a turn about z by yaw)
+    rot = np.array([[ca, -sa], [sa, ca]])
+    return local @ rot.T + [x, y]
+
+
+def placed_rows(frame, ground, items, props, x0, y0, tile, placed=None, models=None):
+    """The Forest rows of the local kit's placed models (LOCAL_PLACED) whose spot is in the road tile [x0, x0+tile) x
+    [y0, y0+tile) (anchor frame), each standing on the lowest ground under its box's corners and middle (ground: xy
+    (n, 2) -> z, railways.point_ground's). The tile's buildings under one (their middle within PLACED_CLEAR_M of its
+    box) are marked as drawn by it (spec.kit: drawn_items leaves them out, housekit.place skips them) and props whose
+    spot is there are removed from props (street trees, signs, ... never inside it). Deterministic: every visit the same."""
+    placed = LOCAL_PLACED if placed is None else placed
+    models = MODELS if models is None else models
+    rows = []
+    for p in placed:
+        m = models.get(p["model"])
+        if m is None:
+            continue
+        x, y, _z = frame.geodetic_to_enu(p["lat"], p["lon"], 0.0)
+        x, y = float(x), float(y)
+        if not (x0 <= x < x0 + tile and y0 <= y < y0 + tile):
+            continue
+        box = _placed_box(m, x, y, p["yaw"])
+        z = float(np.min(ground(np.vstack([box, [[x, y]]]))))
+        clear = _placed_box(m, x, y, p["yaw"], PLACED_CLEAR_M)
+        for spec, _g0, _g1 in items or ():
+            c = np.asarray(spec.ring, np.float64)[:, :2].mean(0) + [x0, y0]
+            if _inside(clear, c):
+                spec.kit = m["group"]
+        props[:] = [r for r in props if not _inside(clear, (float(r[1]), float(r[2])))]
+        rows.append([m["group"], round(x, 2), round(y, 2), round(z, 2), round(p["yaw"], 1), 1.0,
+                     round(float(m["height"]), 3), 0.0])
+    return rows

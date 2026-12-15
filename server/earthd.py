@@ -3846,7 +3846,7 @@ class Server:
             if naturalmod.TREES:        # (nor a made-up one by a mapped tree, natural.py)
                 props[:] = naturalmod.off_mapped(props, anchor.frame, tx, ty, self.mapdata,
                                                  (furnituremod.G_STREET_TREE,))
-            props.extend(buildingsmod.house_kit_rows(anchor.frame, items, lines, x0, y0))   # (marks spec.kit)
+            props.extend(buildingsmod.house_kit_rows(anchor.frame, items, lines, x0, y0, elev, props))   # (marks spec.kit)
             props.extend(buildingsmod.doors(buildingsmod.drawn_items(items), lines, x0, y0, drives,
                                             infer_fences=frontage_country != "FR"))
             props.extend(buildingsmod.toll_booth_rows(items, x0, y0))

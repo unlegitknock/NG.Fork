@@ -7020,19 +7020,26 @@ def centres(items, tx, ty):
     return [(float(s.ring[:, 0].mean() + x0), float(s.ring[:, 1].mean() + y0)) for s, _, _ in items]
 
 
-def house_kit_rows(frame, items, lines, x0, y0):
+def house_kit_rows(frame, items, lines, x0, y0, elev=None, props=None):
     """The house kit's Forest rows for a road tile's items (housekit.place: rings relative to (x0, y0), lines its road
     centrelines in the anchor frame); each building that takes a model is marked (spec.kit: its group), so
     drawn_items leaves it out of the drawn mesh and doors() gives it no door. Its collision stays (road_tile). Call it
     before doors() and road_tile's mesh. [] when the kit is off."""
     import housekit
-    if not housekit.ON or not items or not lines:
+    if not housekit.ON:
         return []
     import roads
+    rows = []
+    if housekit.LOCAL_PLACED and elev is not None:     # (the local kit's placed models: always, before any match)
+        import railways
+        rows += housekit.placed_rows(frame, railways.point_ground(frame, elev), items, props if props is not None
+                                     else [], x0, y0, roads.TILE)
+    if not items or not lines:
+        return rows
     half = roads.TILE / 2
     clat, clon, _ = frame.enu_to_geodetic(x0 + half, y0 + half, 0.0)
-    rows, _keep = housekit.place(items, lines, x0, y0, float(clat), float(clon))
-    return rows
+    more, _keep = housekit.place(items, lines, x0, y0, float(clat), float(clon))
+    return rows + more
 
 
 def drawn_items(items):

@@ -261,5 +261,64 @@ class LocalKit(unittest.TestCase):
             self.assertEqual(housekit.local_dir().parts[-2:], ("local", "house_kit"))
 
 
+
+class Placed(unittest.TestCase):
+    """housekit.placed_rows: a local kit's pinned model, drawn at its spot in the road tile that holds it, every time."""
+
+    MODEL = {"group": "hkl_home", "width": 17.0, "depth": 11.0, "height": 7.5}
+
+    class Frame:            # (1 degree = 100 km both ways: enough for the test)
+        def geodetic_to_enu(self, lat, lon, h):
+            return (lon - 6.0) * 1e5, (lat - 51.0) * 1e5, h
+
+    def placed(self, yaw=310.9):
+        return [{"model": "home", "lat": 51.0001, "lon": 6.0002, "yaw": yaw, "title": ""}]     # x 20, y 10
+
+    def test_row_in_its_tile_only(self):
+        ground = lambda xy: np.full(len(xy), 3.0) + np.asarray(xy)[:, 0] * 0.01
+        props = []
+        rows = housekit.placed_rows(self.Frame(), ground, [], props, 0.0, 0.0, 256.0, self.placed(), {"home": self.MODEL})
+        self.assertEqual(len(rows), 1)
+        g, x, y, z, yaw, scale, h, rank = rows[0]
+        self.assertEqual((g, x, y, yaw, scale, h, rank), ("hkl_home", 20.0, 10.0, 310.9, 1.0, 7.5, 0.0))
+        self.assertLess(z, 3.2)                         # (the lowest corner's ground: never floating)
+        self.assertEqual(housekit.placed_rows(self.Frame(), ground, [], [], 256.0, 0.0, 256.0, self.placed(),
+                                              {"home": self.MODEL}), [])
+
+    def test_clears_what_is_under_it(self):
+        under = mock.Mock(kit=None, ring=np.array([[18.0, 8.0], [22.0, 8.0], [22.0, 12.0], [18.0, 12.0]]))
+        away = mock.Mock(kit=None, ring=np.array([[80.0, 80.0], [84.0, 80.0], [84.0, 84.0], [80.0, 84.0]]))
+        props = [["street_tree", 21.0, 11.0, 0, 0, 1, 5, 0], ["street_tree", 60.0, 60.0, 0, 0, 1, 5, 0]]
+        housekit.placed_rows(self.Frame(), lambda xy: np.zeros(len(xy)), [(under, 0, 0), (away, 0, 0)], props,
+                             0.0, 0.0, 256.0, self.placed(), {"home": self.MODEL})
+        self.assertEqual(under.kit, "hkl_home")
+        self.assertIsNone(away.kit)
+        self.assertEqual([r[1] for r in props], [60.0])
+
+    def test_box_turns_with_yaw(self):
+        box = housekit._placed_box(self.MODEL, 0.0, 0.0, 90.0)     # facing east: its front (-Y) onto +X
+        np.testing.assert_allclose(np.abs(box).max(0), [5.5, 8.5], atol=1e-9)
+        front = housekit._placed_box(self.MODEL, 0.0, 0.0, 90.0)[:2].mean(0)     # (corners 0, 1: the front's)
+        self.assertGreater(front[0], 5.0)
+
+    def test_placed_read_from_local_kit(self):
+        import json
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            Path(d, "housekit_local.json").write_text(json.dumps({"format": 1, "models": {"home": dict(
+                LocalKit.ENTRY, group="hkl_home", classes=[])}, "placed": [
+                {"model": "home", "lat": 51.14, "lon": 6.75, "yaw": 370}, {"model": "nope", "lat": 1, "lon": 2, "yaw": 0}]}))
+            models, _h, placed = housekit._read_local(d)
+        self.assertEqual([p["model"] for p in placed], ["home"])
+        self.assertAlmostEqual(placed[0]["yaw"], 10.0)
+
+    def test_matcher_skips_a_placed_building(self):
+        items = row(3)
+        items[0][0].kit = "hkl_home"
+        rows, keep = place(items)
+        self.assertNotIn(items[0], keep)
+        self.assertEqual(items[0][0].kit, "hkl_home")
+
+
 if __name__ == "__main__":
     unittest.main()
