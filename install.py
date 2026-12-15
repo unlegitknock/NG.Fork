@@ -295,6 +295,66 @@ def ensure_mods_not_disabled(user_dir):
     return True
 
 
+LOCAL_KIT_MOD = "bne_house_kit_local"
+
+
+def local_kit_dir():
+    """The local house kit's folder (server/housekit.py local_dir: BNE_HOUSE_KIT_LOCAL, else local/house_kit)."""
+    env = os.environ.get("BNE_HOUSE_KIT_LOCAL", "").strip()
+    return os.path.abspath(env) if env else os.path.join(ROOT, "local", "house_kit")
+
+
+def _is_link(path):
+    """Whether path is a symbolic link or a Windows junction (a folder link)."""
+    if os.path.islink(path):
+        return True
+    isj = getattr(os.path, "isjunction", None)          # (Python 3.12+)
+    if isj is not None:
+        return isj(path)
+    try:
+        st = os.lstat(path)
+    except OSError:
+        return False
+    return bool(getattr(st, "st_file_attributes", 0) & 0x400)     # FILE_ATTRIBUTE_REPARSE_POINT
+
+
+def link_local_kit(user_dir, dry_run=False, note=None):
+    """Link the local house kit's mod (<local kit>/mod, a player's own models: server/housekit.py) into the game's
+    mods as mods/unpacked/bne_house_kit_local: a junction on Windows, a symbolic link elsewhere, so its files stay where
+    the player keeps them (never copied). A link left from a kit that is gone is removed; a real folder of that name is
+    never touched. Returns 'linked', 'current', 'removed', 'kept' or None (nothing to do, or a dry run)."""
+    note = note or say
+    kit = os.path.join(local_kit_dir(), "mod")
+    link = os.path.join(user_dir, "mods", "unpacked", LOCAL_KIT_MOD)
+    have = os.path.isdir(kit)
+    linked = _is_link(link)
+    if linked:
+        if have and os.path.normcase(os.path.realpath(link)) == os.path.normcase(os.path.realpath(kit)):
+            return "current"
+        if dry_run:
+            return None
+        os.rmdir(link) if os.name == "nt" else os.unlink(link)      # (removes the link only, never its target)
+    elif os.path.exists(link):
+        note(f"Local house kit: {link} is a folder, not a link; left as it is (remove it to link the kit).")
+        return "kept"
+    if not have:
+        if linked:
+            note("Local house kit: its folder is gone; the game's link to it was removed.")
+            return "removed"
+        return None
+    if dry_run:
+        say(f"(dry run) would link the local house kit {kit} into {link}")
+        return None
+    os.makedirs(os.path.dirname(link), exist_ok=True)
+    if os.name == "nt":
+        import _winapi
+        _winapi.CreateJunction(kit, link)
+    else:
+        os.symlink(kit, link, target_is_directory=True)
+    note(f"Local house kit: linked {kit} into the game's mods (its files stay there).")
+    return "linked"
+
+
 def install_mod(user_dir, assume_yes, dry_run, quiet=False, game_running=False, env=None):
     """Copy the mod into the user folder (env: the start's environment with its cliff choice frozen, the caller's
     cliffsettings.frozen_env; default this process's: no choice frozen means the defaults, never a read here). Returns 'current', 'enabled' (current, but it had been turned off in the
@@ -313,6 +373,10 @@ def install_mod(user_dir, assume_yes, dry_run, quiet=False, game_running=False, 
         say("Mods: BeamNG.drive had turned all mods off after its update; turned them back on (as its main menu's "
             "\"enable mods\" button does).")
     enabled = not dry_run and ensure_mod_active(user_dir)
+    try:
+        link_local_kit(user_dir, dry_run, note)
+    except OSError as e:
+        say(f"Local house kit: could not link it into the game's mods ({e}); the game runs without it.")
     if enabled:
         say("Mod: it had been turned off in the game's mod list (a BeamMP server does that); turned it back on.")
     try:

@@ -765,11 +765,18 @@ end
 -- The house kit's realistic buildings (server housekit.py, tools/build_house_kit.py): one model a group, drawn while
 -- their road tile is (the cap reaches past its drop distance); never colliding (the building's procedural collision
 -- mesh stays in the road tile), never swaying (rigid, below).
-for group, a in pairs(require('beamngEarth/houseKitAssets')) do
-  M.CATALOG[group] = { { a[1], a[2] } }
-  M.GROUP_MAX_M[group] = a[3]
-  M.ONE_SPELLING[group] = true
-  if a[4] then M.NO_COLLIDE[group] = true end
+-- A local kit's models (server housekit.py: a player's own, linked in by install.py as its own mod, never part of
+-- this one) come the same way when that mod is there.
+local okLocal, localKit = pcall(require, 'beamngEarth/houseKitLocalAssets')
+for _, kit in ipairs({ require('beamngEarth/houseKitAssets'), okLocal and type(localKit) == 'table' and localKit or {} }) do
+  for group, a in pairs(kit) do
+    if not M.CATALOG[group] then
+      M.CATALOG[group] = { { a[1], a[2] } }
+      M.GROUP_MAX_M[group] = a[3]
+      M.ONE_SPELLING[group] = true
+      if a[4] then M.NO_COLLIDE[group] = true end
+    end
+  end
 end
 -- The prop draw distance (settings propDistance; tq383 stage 1, opt-in): the class of each capped group it scales,
 -- by what the object is (never a place). Only groups GROUP_MAX_M holds here, at module load, with a cap under 1000 m;

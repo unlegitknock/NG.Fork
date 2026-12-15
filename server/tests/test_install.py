@@ -251,3 +251,49 @@ class ModUpdateTimes(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@unittest.skipIf(os.name == "nt", "symbolic links (Windows: junctions, made the same way by _winapi)")
+class LocalKitLink(unittest.TestCase):
+    """install.link_local_kit: the local house kit's mod linked into the game's mods, never copied."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.kit = os.path.join(self.tmp.name, "kit")
+        self.user = os.path.join(self.tmp.name, "user")
+        self.link = os.path.join(self.user, "mods", "unpacked", install.LOCAL_KIT_MOD)
+        env = mock.patch.dict(os.environ, {"BNE_HOUSE_KIT_LOCAL": self.kit})
+        env.start()
+        self.addCleanup(env.stop)
+        self.notes = []
+
+    def run_it(self, dry_run=False):
+        return install.link_local_kit(self.user, dry_run, self.notes.append)
+
+    def test_no_kit_nothing(self):
+        self.assertIsNone(self.run_it())
+        self.assertFalse(os.path.lexists(self.link))
+
+    def test_links_then_current_then_removed(self):
+        os.makedirs(os.path.join(self.kit, "mod", "lua"))
+        self.assertEqual(self.run_it(), "linked")
+        self.assertTrue(os.path.islink(self.link))
+        self.assertTrue(os.path.isdir(os.path.join(self.link, "lua")))
+        self.assertEqual(self.run_it(), "current")
+        import shutil
+        shutil.rmtree(self.kit)
+        self.assertEqual(self.run_it(), "removed")
+        self.assertFalse(os.path.lexists(self.link))
+
+    def test_real_folder_kept(self):
+        os.makedirs(os.path.join(self.kit, "mod"))
+        os.makedirs(os.path.join(self.link, "mine"))
+        self.assertEqual(self.run_it(), "kept")
+        self.assertTrue(os.path.isdir(os.path.join(self.link, "mine")))
+
+    def test_dry_run_changes_nothing(self):
+        os.makedirs(os.path.join(self.kit, "mod"))
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertIsNone(self.run_it(dry_run=True))
+        self.assertFalse(os.path.lexists(self.link))

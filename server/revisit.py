@@ -927,6 +927,9 @@ def code_key():
             import heightmap        # (the lighter ground's 2 m squares: road tiles drape on its lattice; 1 m keys as before)
             if heightmap.SQUARE != 1.0:
                 h.update(f"square={heightmap.SQUARE:g}".encode())
+            import housekit         # (a local house kit: its catalog is a file, not code; none: the key as before)
+            if housekit.LOCAL_HASH:
+                h.update(f"housekit-local={housekit.LOCAL_HASH}".encode())
             if SIM_BUMP:            # (tests, measurements: an update's new code without one)
                 h.update(f"sim={SIM_BUMP}".encode())
             _code.append(h.hexdigest()[:16])

@@ -2,6 +2,7 @@
 front to the road), the same choice from any order and on every run, the procedural building kept where none fits
 (and its collision always)."""
 import math
+import os
 import sys
 import unittest
 from pathlib import Path
@@ -202,7 +203,7 @@ class Catalog(unittest.TestCase):
         root = Path(__file__).resolve().parents[2]
         lua = (root / "mod/beamng_earth/lua/ge/extensions/beamngEarth/houseKitAssets.lua").read_text()
         kit = root / "mod/beamng_earth/levels/beamng_earth/art/shapes/beamngEarth/house_kit"
-        for name, m in housekit.MODELS.items():
+        for name, m in housekit.housekit_catalog.MODELS.items():     # (the repository's; a local kit's are not here)
             self.assertIn(m["group"] + " = ", lua)
             self.assertTrue((kit / f"bne_hk_{name}.dae").is_file(), name)
             for side in ("L", "R", "B"):
@@ -211,6 +212,53 @@ class Catalog(unittest.TestCase):
             for dim in ("width", "depth", "height"):     # (metres: a model in cm needs its unit in the sources)
                 self.assertLess(m[dim], 60.0, (name, dim))
             self.assertLess(max(m["tris"]), 5000)       # (a polygon budget per model)
+
+
+
+class LocalKit(unittest.TestCase):
+    """A local kit's catalog (housekit.load_local): read when there and well formed, ignored otherwise."""
+
+    ENTRY = {"group": "hkl_test", "kind": "house", "roof": "pitched", "width": 10.0, "depth": 9.0, "height": 8.0,
+             "sides": {"L": "facade", "R": "facade", "B": "facade"}, "classes": ["", "house"],
+             "regions": ["europe_north"]}
+
+    def write(self, doc):
+        import json
+        import tempfile
+        d = tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        Path(d.name, "housekit_local.json").write_text(json.dumps(doc) if not isinstance(doc, str) else doc)
+        return d.name
+
+    def test_reads_models_and_hashes_the_file(self):
+        folder = self.write({"format": 1, "models": {"hkl_test": self.ENTRY}})
+        models, h = housekit.load_local(folder)
+        self.assertEqual(list(models), ["hkl_test"])
+        self.assertEqual(len(h), 16)
+        folder2 = self.write({"format": 1, "models": {"hkl_test": dict(self.ENTRY, height=9.0)}})
+        self.assertNotEqual(housekit.load_local(folder2)[1], h)      # (a changed kit: another road tile key)
+
+    def test_none_bad_or_clashing_is_ignored(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as empty:
+            self.assertEqual(housekit.load_local(empty), ({}, None))
+        with mock.patch("sys.stderr"):
+            self.assertEqual(housekit.load_local(self.write("{not json")), ({}, None))
+            self.assertEqual(housekit.load_local(self.write({"format": 99, "models": {}})), ({}, None))
+        repo_name, repo = next(iter(housekit.housekit_catalog.MODELS.items()))
+        bad = {"format": 1, "models": {
+            "clash": dict(self.ENTRY, group=repo["group"]),      # a group the mod already has
+            repo_name: dict(self.ENTRY, group="hkl_other"),       # a name the catalog already has
+            "missing": {k: v for k, v in self.ENTRY.items() if k != "sides"},
+            "flat0": dict(self.ENTRY, group="hkl_zero", height=0),
+            "ok": self.ENTRY}}
+        self.assertEqual(list(housekit.load_local(self.write(bad))[0]), ["ok"])
+
+    def test_folder_from_environment(self):
+        with mock.patch.dict(os.environ, {"BNE_HOUSE_KIT_LOCAL": "/somewhere/kit"}):
+            self.assertEqual(housekit.local_dir(), Path("/somewhere/kit"))
+        with mock.patch.dict(os.environ, {"BNE_HOUSE_KIT_LOCAL": ""}):
+            self.assertEqual(housekit.local_dir().parts[-2:], ("local", "house_kit"))
 
 
 if __name__ == "__main__":

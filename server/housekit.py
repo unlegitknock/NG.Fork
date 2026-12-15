@@ -22,9 +22,19 @@ model, hashed too. A building that takes one becomes a Forest row (trees.lua: th
 as its road tile is) and is left out of the drawn tile mesh; its collision mesh and collider box stay the procedural
 building's (collision unchanged), as do the far tiles (their lite meshes, shown beyond the road tiles). Everything
 else is drawn as before.
+
+A local kit (optional, never in the repository): the folder BNE_HOUSE_KIT_LOCAL names, else <repository>/local/house_kit
+(git-ignored). Its housekit_local.json ({"format": 1, "models": {name: catalog entry}}) adds models of the player's own
+to the catalog, and its mod/ folder holds their shapes and Forest groups (lua/ge/extensions/beamngEarth/
+houseKitLocalAssets.lua: trees.lua loads it when it is there), which install.py links into the game's mods (never
+copied). The road tiles' key holds the file's hash: a changed local kit rebuilds them. A local kit is for models the
+player may use but not share; docs/HOUSE_KIT.md says how one is made.
 """
+import hashlib
+import json
 import math
 import os
+from pathlib import Path
 
 import numpy as np
 
@@ -50,8 +60,45 @@ PICK_BAND = 0.15                # models within this much of the best fit's erro
 PITCHED = {"gabled", "hipped", "half-hipped", "pyramidal", "mansard", "gambrel", "saltbox"}
 SKIP_CLASSES = None             # (the catalog's classes are the allow list: anything else is never offered)
 
-MODELS = housekit_catalog.MODELS
-CACHE_PARTS = ("housekit", FORMAT, housekit_catalog.FORMAT, ON, SHARE)
+LOCAL_FORMAT = 1                # housekit_local.json's "format" understood
+LOCAL_KEYS = ("group", "kind", "roof", "width", "depth", "height", "sides", "classes", "regions")
+
+
+def local_dir():
+    """The local kit's folder (it need not exist)."""
+    env = os.environ.get("BNE_HOUSE_KIT_LOCAL", "").strip()
+    return Path(env) if env else Path(__file__).resolve().parents[1] / "local" / "house_kit"
+
+
+def load_local(folder=None):
+    """(models, hash of housekit_local.json) of the local kit, or ({}, None) when there is none or it cannot be read
+    (said once on stderr). Entries missing a catalog field, of a group the repository's catalog has, or of a size that
+    is not positive are left out."""
+    path = Path(folder or local_dir()) / "housekit_local.json"
+    try:
+        data = path.read_bytes()
+    except OSError:
+        return {}, None
+    try:
+        doc = json.loads(data.decode("utf-8"))
+        if doc.get("format") != LOCAL_FORMAT:
+            raise ValueError(f"format {doc.get('format')!r}, not {LOCAL_FORMAT}")
+        models = {}
+        taken = {m["group"] for m in housekit_catalog.MODELS.values()}
+        for name, m in sorted(doc.get("models", {}).items()):
+            if all(k in m for k in LOCAL_KEYS) and m["group"] not in taken and name not in housekit_catalog.MODELS \
+                    and min(float(m["width"]), float(m["depth"]), float(m["height"])) > 0:
+                models[name] = m
+    except (ValueError, TypeError, AttributeError, KeyError) as e:
+        import sys
+        print(f"house kit: the local kit {path} is not read ({e})", file=sys.stderr)
+        return {}, None
+    return models, hashlib.sha256(data).hexdigest()[:16]
+
+
+LOCAL, LOCAL_HASH = load_local() if ON else ({}, None)
+MODELS = {**housekit_catalog.MODELS, **LOCAL}
+CACHE_PARTS = ("housekit", FORMAT, housekit_catalog.FORMAT, ON, SHARE, LOCAL_HASH)
 
 
 def _hash01(*vals):

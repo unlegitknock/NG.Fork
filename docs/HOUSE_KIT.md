@@ -87,3 +87,20 @@ No server or mod code changes are needed for a new model.
   tile loads or drops (about 640–960 m out).
 - Buildings that straddle a road-tile edge see only their own tile's neighbours: a terraced house at a tile edge may
   stay procedural.
+
+
+## A local kit (your own models, never committed)
+
+Models you may use yourself but not share (no licence, or one that forbids redistribution) go in a local kit: a
+folder outside the repository's files, `local/house_kit/` in your copy (git-ignored), or any folder the environment
+variable `BNE_HOUSE_KIT_LOCAL` names. It holds
+
+- `housekit_local.json`: `{"format": 1, "models": {name: entry}}`, each entry the same fields as
+  `server/housekit_catalog.py`'s (group, kind, roof, width, depth, height, sides, classes, regions, optional box);
+- `mod/`: a BeamNG mod folder with the shapes and `lua/ge/extensions/beamngEarth/houseKitLocalAssets.lua` (the same
+  table as `houseKitAssets.lua`), shapes under `/levels/beamng_earth/art/shapes/beamngEarth/house_kit/local/`.
+
+The server adds the entries to the catalog (a group or name the repository already has is left out) and keys the road
+tiles with the file's hash, so a changed kit rebuilds them. `install.py` (and so `start.py` / `run_server.bat`) links
+`mod/` into the game as `mods/unpacked/bne_house_kit_local` (a junction on Windows): its files stay where you keep
+them and are never copied. Remove the folder and the next start removes the link.
